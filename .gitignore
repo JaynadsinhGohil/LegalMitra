@@ -27,3 +27,6 @@ npm-debug.log*
 PROJECT_OVERVIEW.md
 project_plan.md
 legalmitra_rag_guide.md
+
+# Agents
+.agents/
