@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Production builds
+Frontend/dist/
+
+# Uploaded files (except .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Environment variables
+.env
+backend/.env
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# System & Editor files
+.DS_Store
+.vscode/
+.idea/
+
+
+# Project plans
+PROJECT_OVERVIEW.md
+project_plan.md
+legalmitra_rag_guide.md
