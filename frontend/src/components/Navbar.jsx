@@ -31,9 +31,13 @@ export const Navbar = () => {
     </Link>
   );
 
-  const initials = user?.username
-    ? user.username.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
-    : '?';
+  const displayName = user?.name || user?.username || 'User';
+  const initials = displayName
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
 
   return (
     <nav className="bg-white/90 backdrop-blur-md border-b border-slate-200 fixed top-0 left-0 w-full z-50">
@@ -72,7 +76,7 @@ export const Navbar = () => {
                     {initials}
                   </div>
                   <div className="hidden lg:block text-left">
-                    <p className="text-xs font-semibold text-slate-800 leading-none">{user.username}</p>
+                    <p className="text-xs font-semibold text-slate-800 leading-none">{displayName}</p>
                     <p className="text-[10px] text-slate-400 mt-0.5 truncate max-w-[100px]">{user.email}</p>
                   </div>
                   <span className="material-symbols-outlined text-slate-400 text-sm">expand_more</span>
