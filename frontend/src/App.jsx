@@ -14,6 +14,8 @@ import { Results } from './pages/Results';
 import { Chat } from './pages/Chat';
 import { Dashboard } from './pages/Dashboard';
 import { Profile } from './pages/Profile';
+import { DocumentDetails } from './pages/DocumentDetails';
+
 
 // Layout wrapper to conditionally render Navbar and Footer
 // Only shown on public marketing pages: /, /about, /contact
@@ -81,6 +83,7 @@ export default function App() {
 
             {/* Public Auth Routes (Redirects if logged in) */}
             <Route path="/signin" element={<PublicOnlyRoute><SignIn /></PublicOnlyRoute>} />
+            <Route path="/login" element={<PublicOnlyRoute><SignIn /></PublicOnlyRoute>} />
             <Route path="/signup" element={<PublicOnlyRoute><SignUp /></PublicOnlyRoute>} />
 
             {/* Protected Document Workflows */}
@@ -89,6 +92,8 @@ export default function App() {
             <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
 
             {/* Structured Resource Routes */}
+            <Route path="/documents/:id" element={<ProtectedRoute><DocumentDetails /></ProtectedRoute>} />
+            <Route path="/document/:id/details" element={<ProtectedRoute><DocumentDetails /></ProtectedRoute>} />
             <Route path="/document/:id/processing" element={<ProtectedRoute><Processing /></ProtectedRoute>} />
             <Route path="/document/:id/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
             <Route path="/document/:id/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />

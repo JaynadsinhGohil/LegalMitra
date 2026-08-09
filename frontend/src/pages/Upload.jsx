@@ -1,11 +1,13 @@
 import React, { useState, useContext, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { documentService } from '../services/documentService';
 
 export const Upload = () => {
-  const { token, API_URL, logout } = useContext(AuthContext);
+  const { token, logout } = useContext(AuthContext);
   const [file, setFile] = useState(null);
-  const [language, setLanguage] = useState('en');
+  const [documentType, setDocumentType] = useState('rental_agreement');
+  const [language, setLanguage] = useState('English');
   const [dragActive, setDragActive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -13,51 +15,65 @@ export const Upload = () => {
   const navigate = useNavigate();
 
   const handleDrag = (e) => {
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     setDragActive(e.type === 'dragenter' || e.type === 'dragover');
   };
 
   const handleDrop = (e) => {
-    e.preventDefault(); e.stopPropagation(); setDragActive(false);
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
     if (e.dataTransfer.files?.[0]) validateAndSetFile(e.dataTransfer.files[0]);
   };
 
   const validateAndSetFile = (f) => {
     setError(null);
-    const valid = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
-    if (!valid.includes(f.type)) { setError('Invalid file type. Please upload a PDF, JPG, or PNG.'); return; }
-    if (f.size > 20 * 1024 * 1024) { setError('File is too large. Maximum allowed size is 20MB.'); return; }
+    const validMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/pjpeg'];
+    const validExts = ['.pdf', '.jpg', '.jpeg', '.png'];
+    const ext = f.name.substring(f.name.lastIndexOf('.')).toLowerCase();
+
+    if (!validExts.includes(ext) || (f.type && !validMimes.includes(f.type))) {
+      setError('Unsupported file type. Only PDF, JPG, JPEG, and PNG files are allowed.');
+      return;
+    }
+    if (f.size > 10 * 1024 * 1024) {
+      setError('File size must not exceed 10 MB.');
+      return;
+    }
     setFile(f);
   };
 
-  const handleAnalyze = async () => {
+  const handleUpload = async () => {
     if (!file) return;
-    setLoading(true); setError(null);
+    setLoading(true);
+    setError(null);
+
     const formData = new FormData();
-    formData.append('document', file);
+    formData.append('file', file);
+    formData.append('documentType', documentType);
     formData.append('language', language);
+
     try {
-      const res = await fetch(`${API_URL}/documents/upload`, {
-        method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Upload failed.');
-      navigate(`/document/${data.documentId}/processing`);
+      const doc = await documentService.uploadDocument(formData, token);
+      navigate(`/documents/${doc.id}`, { state: { message: 'Document uploaded successfully.' } });
     } catch (err) {
-      setError(err.message || 'An error occurred during upload.');
+      setError(err.message || 'Upload failed. Please try again.');
       setLoading(false);
     }
   };
 
-  const formatSize = (bytes) => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  const formatSize = (bytes) => (bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(2)} MB`);
 
-  const docTypes = [
-    { icon: 'receipt_long', label: 'Property Tax Notice', color: 'amber' },
-    { icon: 'home', label: 'Rental / Lease Agreement', color: 'blue' },
-    { icon: 'gavel', label: 'Court Notice / Summons', color: 'rose' },
-    { icon: 'business', label: 'Business Contract', color: 'indigo' },
-    { icon: 'description', label: 'Employment Agreement', color: 'emerald' },
-    { icon: 'account_balance', label: 'Loan / Mortgage Deed', color: 'violet' },
+  const docTypeOptions = [
+    { value: 'rental_agreement', label: 'Rental / Lease Agreement', icon: 'home', color: 'blue' },
+    { value: 'loan_agreement', label: 'Loan / Mortgage Deed', icon: 'account_balance', color: 'violet' },
+    { value: 'employment_contract', label: 'Employment Agreement', icon: 'description', color: 'emerald' },
+    { value: 'insurance_policy', label: 'Insurance Policy', icon: 'verified_user', color: 'indigo' },
+    { value: 'government_notice', label: 'Government / Court Notice', icon: 'gavel', color: 'rose' },
+    { value: 'land_agreement', label: 'Land / Property Deed', icon: 'domain', color: 'amber' },
+    { value: 'gst_notice', label: 'GST / Tax Notice', icon: 'receipt_long', color: 'cyan' },
+    { value: 'other', label: 'Other Legal Document', icon: 'folder', color: 'slate' },
   ];
 
   return (
@@ -77,7 +93,7 @@ export const Upload = () => {
               <span className="hidden sm:inline">My Vault</span>
             </Link>
             <button
-              onClick={() => { logout(); navigate('/'); }}
+              onClick={() => { logout(); navigate('/signin'); }}
               className="text-xs text-slate-500 hover:text-rose-600 font-medium transition-colors flex items-center gap-1"
             >
               <span className="material-symbols-outlined text-sm">logout</span>
@@ -93,44 +109,39 @@ export const Upload = () => {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-100 text-blue-700 text-xs font-semibold px-4 py-1.5 rounded-full">
             <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>cloud_upload</span>
-            Secure Upload · RAG Processing
+            Secure Document Storage
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900">Upload Your Legal Document</h1>
           <p className="text-slate-500 text-sm max-w-lg mx-auto leading-relaxed">
-            Upload any legal notice, contract, or agreement. Our AI will summarize it, detect risks, and index it for interactive Q&A.
+            Upload your PDF, JPG, or PNG document. Your document will be safely stored in your private vault.
           </p>
         </div>
 
-        {/* ── Supported Doc Types ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {docTypes.map((t) => (
-            <div key={t.label} className="bg-white border border-slate-100 rounded-xl p-3 flex items-center gap-2.5 shadow-sm">
-              <div className={`w-7 h-7 rounded-lg flex items-center justify-center bg-${t.color}-50 text-${t.color}-600 shrink-0`}>
-                <span className="material-symbols-outlined text-sm">{t.icon}</span>
-              </div>
-              <span className="text-xs text-slate-600 font-medium leading-tight">{t.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Error ── */}
+        {/* ── Error Banner ── */}
         {error && (
-          <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-sm flex items-center gap-3">
+          <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-sm flex items-center gap-3" role="alert">
             <span className="material-symbols-outlined text-rose-500 shrink-0">error</span>
-            {error}
+            <span>{error}</span>
           </div>
         )}
 
-        {/* ── Upload Zone ── */}
+        {/* ── Upload Card ── */}
         <div className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-5">
+          {/* Dropzone */}
           <div
             onDragEnter={handleDrag} onDragOver={handleDrag} onDragLeave={handleDrag} onDrop={handleDrop}
             onClick={file ? undefined : () => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all duration-200 ${dragActive ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
-              }`}
+            className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all duration-200 ${
+              dragActive ? 'border-blue-400 bg-blue-50' : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50'
+            }`}
           >
-            <input ref={fileInputRef} type="file" onChange={(e) => e.target.files?.[0] && validateAndSetFile(e.target.files[0])}
-              className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
+            <input
+              ref={fileInputRef}
+              type="file"
+              onChange={(e) => e.target.files?.[0] && validateAndSetFile(e.target.files[0])}
+              className="hidden"
+              accept=".pdf,.jpg,.jpeg,.png"
+            />
 
             {file ? (
               <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
@@ -142,9 +153,9 @@ export const Upload = () => {
                     <span className="material-symbols-outlined text-blue-500 text-lg">description</span>
                     {file.name}
                   </p>
-                  <p className="text-slate-400 text-sm mt-1">{formatSize(file.size)}</p>
+                  <p className="text-slate-400 text-sm mt-1">{file.type || 'Document'} · {formatSize(file.size)}</p>
                 </div>
-                <button onClick={() => setFile(null)} className="text-sm text-rose-500 hover:text-rose-700 font-medium transition-colors">
+                <button onClick={() => setFile(null)} className="text-sm text-rose-500 hover:text-rose-700 font-medium transition-colors cursor-pointer">
                   ✕ Remove & Choose Different File
                 </button>
               </div>
@@ -157,49 +168,67 @@ export const Upload = () => {
                   <p className="text-base font-semibold text-slate-700">
                     {dragActive ? 'Drop your file here' : <><span className="text-blue-600 underline cursor-pointer">Click to browse</span> or drag & drop</>}
                   </p>
-                  <p className="text-slate-400 text-xs mt-1">PDF, JPG, or PNG · Maximum 20MB</p>
+                  <p className="text-slate-400 text-xs mt-1">PDF, JPG, JPEG, or PNG · Maximum 10 MB</p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Language & Submit */}
+          {/* Form Options */}
           <div className="space-y-4 border-t border-slate-100 pt-5">
+            {/* Document Type Selector */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">Output Language for Plain-Language Summary</label>
-              <select value={language} onChange={(e) => setLanguage(e.target.value)}
-                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
-                <option value="en">🇬🇧 English (Default)</option>
-                <option value="hi">🇮🇳 Hindi (हिंदी)</option>
-                <option value="gu">🇮🇳 Gujarati (ગુજરાતી)</option>
-                <option value="mr">🇮🇳 Marathi (मराठी)</option>
+              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide">Document Type</label>
+              <select
+                value={documentType}
+                onChange={(e) => setDocumentType(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              >
+                {docTypeOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
-            <button onClick={handleAnalyze} disabled={!file || loading}
-              className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${!file || loading
+            {/* Document Language */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wide">Document Language</label>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+              >
+                <option value="English">🇬🇧 English</option>
+                <option value="Hindi">🇮🇳 Hindi (हिंदी)</option>
+                <option value="Gujarati">🇮🇳 Gujarati (ગુજરાતી)</option>
+                <option value="Marathi">🇮🇳 Marathi (मराठी)</option>
+              </select>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              onClick={handleUpload}
+              disabled={!file || loading}
+              className={`w-full py-3.5 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                !file || loading
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   : 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-100'
-                }`}>
+              }`}
+            >
               {loading ? (
-                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />Uploading & Starting AI Analysis...</>
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Uploading document...
+                </>
               ) : (
-                <><span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>Start AI Analysis</>
+                <>
+                  <span className="material-symbols-outlined text-lg">cloud_upload</span>
+                  Upload Document
+                </>
               )}
             </button>
-          </div>
-        </div>
-
-        {/* ── How It Works Mini ── */}
-        <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5">
-          <p className="text-xs font-bold text-blue-700 uppercase tracking-wide mb-3">What Happens After Upload</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-xs text-slate-600">
-            {['OCR Text Extraction', 'AI Chunking', 'Vector Indexing', 'Risk Analysis'].map((s, i) => (
-              <div key={s} className="flex flex-col items-center gap-1.5">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">{i + 1}</span>
-                <span className="font-medium">{s}</span>
-              </div>
-            ))}
           </div>
         </div>
 

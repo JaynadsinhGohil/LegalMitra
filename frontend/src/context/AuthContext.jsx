@@ -1,4 +1,6 @@
 import React, { createContext, useState, useEffect } from 'react';
+import { authService } from '../services/authService';
+import { API_URL } from '../services/api';
 
 export const AuthContext = createContext();
 
@@ -6,8 +8,6 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [loading, setLoading] = useState(true);
-
-  const API_URL = 'http://localhost:5000/api';
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -17,21 +17,9 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const res = await fetch(`${API_URL}/auth/me`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        if (res.ok) {
-          const userData = await res.json();
-          setUser(userData);
-        } else {
-          // Token expired or invalid
-          logout();
-        }
+        const userData = await authService.getCurrentUser(token);
+        setUser(userData);
       } catch (err) {
-        console.error('Error fetching user:', err);
         logout();
       } finally {
         setLoading(false);
@@ -42,20 +30,7 @@ export const AuthProvider = ({ children }) => {
   }, [token]);
 
   const login = async (email, password) => {
-    const res = await fetch(`${API_URL}/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ email, password })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.message || 'Login failed');
-    }
-
+    const data = await authService.login(email, password);
     localStorage.setItem('token', data.token);
     setToken(data.token);
     setUser(data.user);
@@ -63,20 +38,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const register = async (username, email, password) => {
-    const res = await fetch(`${API_URL}/auth/register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ username, email, password })
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.message || 'Registration failed');
-    }
-
+    const data = await authService.register(username, email, password);
     localStorage.setItem('token', data.token);
     setToken(data.token);
     setUser(data.user);
