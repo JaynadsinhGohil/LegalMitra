@@ -55,14 +55,22 @@ const DocumentSchema = new mongoose.Schema({
     },
     default: 'English'
   },
+  extractedText: {
+    type: String,
+    default: null
+  },
   pageCount: {
     type: Number,
+    default: null
+  },
+  extractionMethod: {
+    type: String,
     default: null
   },
   status: {
     type: String,
     enum: {
-      values: ['uploaded', 'processing', 'completed', 'failed'],
+      values: ['uploaded', 'extracting', 'analyzing', 'completed', 'failed', 'processing', 'error'],
       message: '{VALUE} is not a valid document status'
     },
     default: 'uploaded',
@@ -76,8 +84,16 @@ const DocumentSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  failureReason: {
+    type: String,
+    default: null
+  },
   errorMessage: {
     type: String,
+    default: null
+  },
+  analysis: {
+    type: mongoose.Schema.Types.Mixed,
     default: null
   },
   analysisResults: {
@@ -86,6 +102,21 @@ const DocumentSchema = new mongoose.Schema({
   }
 }, {
   timestamps: true
+});
+
+// Migration-safe synchronization between fields
+DocumentSchema.pre('save', function () {
+  if (this.failureReason && !this.errorMessage) {
+    this.errorMessage = this.failureReason;
+  } else if (this.errorMessage && !this.failureReason) {
+    this.failureReason = this.errorMessage;
+  }
+
+  if (this.analysis && !this.analysisResults) {
+    this.analysisResults = this.analysis;
+  } else if (this.analysisResults && !this.analysis) {
+    this.analysis = this.analysisResults;
+  }
 });
 
 // Index for sorting by user and creation date

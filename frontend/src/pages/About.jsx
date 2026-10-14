@@ -1,81 +1,91 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { 
+  BrainCircuit, 
+  Database, 
+  Code2, 
+  ArrowRight,
+  GraduationCap,
+  Lightbulb,
+  AlertTriangle
+} from 'lucide-react';
 
 export const About = () => {
   const teamMembers = [
-    { name: 'Member 1', role: 'Frontend & UI Design', icon: 'palette', desc: 'React.js, Tailwind CSS, UI/UX Design, User Experience', color: 'blue' },
-    { name: 'Member 2', role: 'AI/ML & RAG Pipeline', icon: 'psychology', desc: 'Python, LangChain, ChromaDB, Prompt Engineering, LLM APIs', color: 'violet' },
-    { name: 'Member 3', role: 'Backend & Database', icon: 'storage', desc: 'FastAPI, MongoDB, Authentication, System Integration', color: 'emerald' },
+    { name: 'Jaynadsinh Gohil', role: 'Frontend & UI/UX Design', icon: Code2, desc: 'React 19, Tailwind CSS v4, Accessibility, and Responsive Interfaces' },
+    { name: 'AI & Data Engineering', role: 'RAG Pipeline & Embeddings', icon: BrainCircuit, desc: 'LangChain, Vector Stores, Document Chunking & LLM Inference' },
+    { name: 'Backend & Infrastructure', role: 'API & Secure Vault Storage', icon: Database, desc: 'Express v5, MongoDB, User Data Isolation, and File Pipeline' },
   ];
 
   const techStack = [
-    { name: 'React.js', cat: 'Frontend', color: 'blue' },
-    { name: 'Tailwind CSS', cat: 'Frontend', color: 'sky' },
-    { name: 'FastAPI', cat: 'Backend', color: 'emerald' },
-    { name: 'MongoDB', cat: 'Database', color: 'green' },
-    { name: 'LangChain', cat: 'AI Framework', color: 'violet' },
-    { name: 'ChromaDB', cat: 'Vector Store', color: 'purple' },
-    { name: 'Google Gemini', cat: 'LLM API', color: 'indigo' },
-    { name: 'Python 3.11', cat: 'AI/ML Engine', color: 'amber' },
+    { name: 'React 19', cat: 'Frontend Framework' },
+    { name: 'Tailwind CSS v4', cat: 'Utility Styling' },
+    { name: 'Node.js & Express', cat: 'Backend API' },
+    { name: 'MongoDB & Mongoose', cat: 'Document Vault DB' },
+    { name: 'RAG Architecture', cat: 'Semantic Retrieval' },
+    { name: 'Lucide React', cat: 'Modern Iconography' },
   ];
 
   return (
-    <div className="min-h-screen bg-white pt-16">
+    <div className="min-h-screen bg-[#F8FAFC]">
 
       {/* ── Hero ── */}
-      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 border-b border-slate-100 py-16">
-        <div className="max-w-4xl mx-auto px-6 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold px-4 py-1.5 rounded-full">
-            <span className="material-symbols-outlined text-sm" style={{fontVariationSettings:"'FILL' 1"}}>school</span>
-            5th Semester B.Tech CSE · AI/ML + Full Stack Project
+      <section className="relative overflow-hidden py-14 sm:py-20 border-b border-slate-200/70">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+          <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 border border-indigo-200/60 text-xs font-semibold px-4 py-1.5 rounded-full shadow-2xs">
+            <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
+            <span>5th Semester B.Tech CSE Project · AI/ML Full Stack</span>
           </div>
-          <h1 className="text-4xl font-extrabold text-slate-900">About LegalMitra</h1>
-          <p className="text-slate-500 max-w-2xl mx-auto leading-relaxed">
-            LegalMitra is a student-built RAG-powered legal AI assistant designed to make complex legal documents accessible to every Indian citizen — especially in rural areas where legal literacy is low.
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight">
+            About LegalMitra
+          </h1>
+          <p className="text-slate-600 text-xs sm:text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
+            LegalMitra is an intelligent legal tech platform built to translate complex legal documents into plain, understandable language for everyday citizens, renters, and small business owners.
           </p>
         </div>
       </section>
 
       {/* ── Problem & Solution ── */}
-      <section className="max-w-5xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-rose-50 border border-rose-100 rounded-2xl p-7 space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center">
-            <span className="material-symbols-outlined" style={{fontVariationSettings:"'FILL' 1"}}>problem</span>
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="bg-white border border-rose-200/80 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
+          <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5 stroke-[2]" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">The Problem</h2>
-          <p className="text-slate-500 text-sm leading-relaxed">
-            Legal documents are written in complex "legalese" that ordinary citizens cannot understand. Existing tools are expensive and designed for lawyers — leaving millions of rural and semi-urban citizens vulnerable to legal risks hidden in property notices, rental agreements, and court summons.
+          <h2 className="text-base font-bold text-slate-900">The Problem</h2>
+          <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+            Legal notices, tenancy contracts, and deeds are filled with dense "legalese" that the majority of citizens cannot decipher. Retainer fees for lawyers remain prohibitive for everyday issues, leaving vulnerable people exposed to hidden penalties and harsh liabilities.
           </p>
         </div>
-        <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-7 space-y-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-            <span className="material-symbols-outlined" style={{fontVariationSettings:"'FILL' 1"}}>lightbulb</span>
+
+        <div className="bg-white border border-emerald-200/80 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <Lightbulb className="w-5 h-5 stroke-[2]" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">Our Solution</h2>
-          <p className="text-slate-500 text-sm leading-relaxed">
-            LegalMitra uses state-of-the-art RAG (Retrieval-Augmented Generation) to extract, chunk, and index legal documents. Users can upload any PDF and get a plain-language summary, risk alerts, and an interactive AI chat powered by their own document.
+          <h2 className="text-base font-bold text-slate-900">Our Solution</h2>
+          <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+            LegalMitra leverages Retrieval-Augmented Generation (RAG) and intelligent clause extraction to provide plain-language summaries, automatic risk classification, and interactive document question-answering in seconds.
           </p>
         </div>
       </section>
 
       {/* ── Team ── */}
-      <section className="bg-slate-50 border-y border-slate-100 py-16">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="text-center mb-10 space-y-2">
-            <p className="text-xs font-bold text-blue-600 uppercase tracking-widest">Our Team</p>
-            <h2 className="text-3xl font-extrabold text-slate-900">Built by a 3-Member CSE Team</h2>
+      <section className="bg-white border-y border-slate-200/70 py-14 sm:py-16">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-bold text-indigo-600 uppercase tracking-widest">Engineering</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">The Team Behind the Project</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {teamMembers.map((m) => (
-              <div key={m.role} className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm text-center space-y-3">
-                <div className={`w-14 h-14 rounded-2xl bg-${m.color}-50 text-${m.color}-600 flex items-center justify-center mx-auto`}>
-                  <span className="material-symbols-outlined text-2xl" style={{fontVariationSettings:"'FILL' 1"}}>{m.icon}</span>
+              <div key={m.role} className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-6 shadow-2xs text-center space-y-3.5">
+                <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-2xs">
+                  <m.icon className="w-6 h-6 stroke-[1.8]" />
                 </div>
                 <div>
-                  <p className="text-base font-bold text-slate-900">{m.name}</p>
-                  <p className={`text-sm font-semibold text-${m.color}-600 mt-0.5`}>{m.role}</p>
+                  <h3 className="text-sm font-bold text-slate-900">{m.name}</h3>
+                  <p className="text-xs font-semibold text-indigo-600 mt-0.5">{m.role}</p>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">{m.desc}</p>
+                <p className="text-xs text-slate-500 leading-relaxed font-normal">{m.desc}</p>
               </div>
             ))}
           </div>
@@ -83,29 +93,30 @@ export const About = () => {
       </section>
 
       {/* ── Tech Stack ── */}
-      <section className="max-w-5xl mx-auto px-6 py-16 space-y-8">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
         <div className="text-center space-y-2">
-          <p className="text-xs font-bold text-blue-600 uppercase tracking-widest">Technology</p>
-          <h2 className="text-3xl font-extrabold text-slate-900">Our Tech Stack</h2>
+          <p className="text-xs font-bold text-indigo-600 uppercase tracking-widest">Technologies</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Architecture & Tools</h2>
         </div>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 max-w-3xl mx-auto">
           {techStack.map((t) => (
-            <div key={t.name} className={`bg-${t.color}-50 border border-${t.color}-100 px-4 py-2.5 rounded-xl space-y-0.5`}>
-              <p className={`text-sm font-bold text-${t.color}-800`}>{t.name}</p>
-              <p className="text-xs text-slate-400">{t.cat}</p>
+            <div key={t.name} className="bg-white border border-slate-200/80 p-4 rounded-xl shadow-2xs space-y-1 text-center">
+              <p className="text-xs font-bold text-slate-900">{t.name}</p>
+              <p className="text-[11px] text-slate-400 font-medium">{t.cat}</p>
             </div>
           ))}
         </div>
-      </section>
-
-      {/* ── CTA ── */}
-      <section className="bg-blue-600 text-white text-center py-12">
-        <div className="max-w-xl mx-auto px-6 space-y-4">
-          <h2 className="text-2xl font-extrabold">Try LegalMitra for Free</h2>
-          <p className="text-blue-100 text-sm">Upload any legal document and get an instant AI-powered analysis.</p>
-          <Link to="/signup" className="inline-block px-6 py-3 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors shadow-md">Get Started Free</Link>
+        <div className="text-center pt-4">
+          <Link 
+            to="/upload" 
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-95"
+          >
+            <span>Try LegalMitra Now</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       </section>
+
     </div>
   );
 };

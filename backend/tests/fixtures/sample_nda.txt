@@ -1,0 +1,15 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+This Mutual Non-Disclosure Agreement ("Agreement") is executed on March 10, 2025, between Apex Cloud Solutions Inc. ("Disclosing Party") and Beacon Mobile Labs LLC ("Receiving Party").
+
+1. PURPOSE: The parties wish to explore a potential strategic business collaboration regarding proprietary cloud telemetry and machine learning systems ("Authorized Purpose").
+
+2. CONFIDENTIAL INFORMATION: Confidential Information includes all technical architectures, source code, trade secrets, business projections, and non-public product specifications disclosed by either party.
+
+3. OBLIGATIONS: The Receiving Party agrees to hold all Confidential Information in strictest confidence and not to disclose such information to any third party without prior written authorization. The Receiving Party shall not reverse engineer, decompile, or disassemble any hardware or software samples provided.
+
+4. DURATION: The confidentiality obligations under this Agreement shall survive for a period of five (5) years from the date of disclosure. Trade secrets shall be maintained in strict confidence in perpetuity.
+
+5. REMEDIES & INJUNCTIVE RELIEF: The parties acknowledge that any unauthorized breach or disclosure will result in irreparable injury for which monetary damages alone would be inadequate. The Disclosing Party shall be entitled to seek immediate injunctive relief and specific performance without the requirement of posting a bond.
+
+6. INDEMNIFICATION: The Receiving Party agrees to indemnify, defend, and hold harmless the Disclosing Party against any and all claims, liabilities, losses, and reasonable attorney fees arising from any breach of this Agreement.

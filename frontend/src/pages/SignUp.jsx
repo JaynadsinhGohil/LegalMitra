@@ -1,6 +1,18 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { 
+  Scale, 
+  User, 
+  Mail, 
+  Lock, 
+  Eye, 
+  EyeOff, 
+  AlertCircle, 
+  ArrowRight,
+  ShieldCheck,
+  Sparkles
+} from 'lucide-react';
 
 export const SignUp = () => {
   const [username, setUsername] = useState('');
@@ -56,72 +68,92 @@ export const SignUp = () => {
     setLoading(true);
     try {
       await register(username.trim(), email.trim(), password);
-      // On success, redirect to login page with success notice
-      navigate('/signin', { state: { message: 'Account created successfully. Please sign in.' } });
+      navigate('/signin', { state: { message: 'Account created successfully! Please sign in with your credentials.' } });
     } catch (err) {
-      setError(err.message || 'Registration failed. Username or email may already be in use.');
+      setError(err.message || 'Registration failed. Username or email may already be registered.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#F8FAFC] flex">
 
       {/* ── Left Branding Panel ── */}
-      <div className="hidden lg:flex lg:w-5/12 bg-gradient-to-br from-indigo-600 to-blue-700 flex-col justify-between p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "url('https://www.transparenttextures.com/patterns/cubes.png')" }} />
-        <Link to="/" className="flex items-center gap-2.5 text-white font-extrabold text-2xl relative hover:opacity-90 transition-opacity">
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>gavel</span>
-          LegalMitra
+      <div className="hidden lg:flex lg:w-5/12 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white flex-col justify-between p-12 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[radial-gradient(circle,_rgba(99,102,241,0.2)_0%,_transparent_70%)] pointer-events-none" />
+
+        <Link to="/" className="flex items-center gap-2.5 text-white font-extrabold text-xl relative z-10 hover:opacity-90 transition-opacity">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
+            <Scale className="w-5 h-5" />
+          </div>
+          <span>LegalMitra</span>
+          <span className="text-[10px] bg-indigo-500/30 text-indigo-300 font-bold px-2 py-0.5 rounded border border-indigo-400/20">AI</span>
         </Link>
-        <div className="relative space-y-5">
-          <h2 className="text-white text-3xl font-bold leading-snug">Join thousands of citizens who now understand their legal rights.</h2>
-          <div className="grid grid-cols-2 gap-4 pt-2">
+
+        <div className="relative z-10 space-y-6">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-semibold backdrop-blur-xs">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Join 10,000+ Informed Citizens</span>
+          </div>
+
+          <h2 className="text-3xl xl:text-4xl font-extrabold text-white leading-tight tracking-tight">
+            Take Control of Your Legal Documents
+          </h2>
+
+          <div className="grid grid-cols-2 gap-3 pt-2">
             {[
-              { val: '5,000+', label: 'Documents Analyzed' },
-              { val: '3', label: 'Indian Languages' },
-              { val: 'RAG AI', label: 'Retrieval Technology' },
-              { val: 'Free', label: 'For All Citizens' },
+              { val: '10,000+', label: 'Documents Analyzed' },
+              { val: '4', label: 'Regional Languages' },
+              { val: '100% Free', label: 'For Indian Citizens' },
+              { val: '256-Bit', label: 'Bank-Grade Privacy' },
             ].map((s) => (
-              <div key={s.label} className="bg-white/10 backdrop-blur border border-white/20 rounded-xl p-4">
-                <p className="text-white font-extrabold text-xl">{s.val}</p>
-                <p className="text-blue-100 text-xs mt-1">{s.label}</p>
+              <div key={s.label} className="bg-white/5 border border-white/10 rounded-xl p-3.5 backdrop-blur-xs">
+                <p className="text-white font-extrabold text-lg">{s.val}</p>
+                <p className="text-slate-400 text-xs mt-0.5">{s.label}</p>
               </div>
             ))}
           </div>
         </div>
-        <p className="text-blue-200 text-xs relative">© 2025 LegalMitra AI. All rights reserved.</p>
+
+        <div className="relative z-10 flex items-center gap-2 text-slate-400 text-xs font-medium">
+          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <span>Compliant with Indian Data Privacy & GDPR standards</span>
+        </div>
       </div>
 
       {/* ── Right Form Panel ── */}
-      <div className="flex-1 flex items-center justify-center px-6 py-10">
-        <div className="w-full max-w-md space-y-7">
+      <div className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
+        <div className="w-full max-w-md space-y-6">
+
           <div className="space-y-1">
-            <Link to="/" className="inline-flex items-center gap-2 text-blue-600 lg:hidden font-extrabold text-2xl mb-4 hover:opacity-80 transition-opacity">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>gavel</span>
-              LegalMitra
+            <Link to="/" className="inline-flex items-center gap-2 text-slate-900 lg:hidden font-extrabold text-xl mb-3 hover:opacity-80 transition-opacity">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                <Scale className="w-4 h-4" />
+              </div>
+              <span>LegalMitra</span>
             </Link>
-            <h1 className="text-2xl font-extrabold text-slate-900">Sign Up</h1>
-            <p className="text-slate-500 text-sm">Start understanding your legal documents in minutes.</p>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Create an account</h1>
+            <p className="text-slate-500 text-xs sm:text-sm">Get started in seconds. No credit card required.</p>
           </div>
 
           {/* General Error Alert */}
           {error && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm flex items-center gap-2.5" role="alert">
-              <span className="material-symbols-outlined text-rose-500 text-base shrink-0">error</span>
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2 shadow-2xs" role="alert">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+
             {/* Full Name */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide" htmlFor="reg-username">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="reg-username">
                 Full Name
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">person</span>
+              <div className="relative flex items-center">
+                <User className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   id="reg-username"
                   type="text"
@@ -130,31 +162,27 @@ export const SignUp = () => {
                     setUsername(e.target.value);
                     if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: null }));
                   }}
-                  placeholder="John Doe"
+                  placeholder="Jaynadsinh Gohil"
                   aria-invalid={!!fieldErrors.username}
-                  aria-describedby={fieldErrors.username ? "username-error" : undefined}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl bg-white text-slate-800 text-sm outline-none transition-all ${
-                    fieldErrors.username
-                      ? 'border-rose-400 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                  className={`w-full min-h-[42px] pl-10 pr-3.5 py-2 text-xs sm:text-sm text-slate-900 bg-white border rounded-xl shadow-2xs placeholder:text-slate-400 transition-all focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 ${
+                    fieldErrors.username ? 'border-rose-400 bg-rose-50/20' : 'border-slate-200/90'
                   }`}
                 />
               </div>
               {fieldErrors.username && (
-                <p id="username-error" className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {fieldErrors.username}
+                <p className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
+                  <span>•</span> {fieldErrors.username}
                 </p>
               )}
             </div>
 
             {/* Email Address */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide" htmlFor="reg-email">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="reg-email">
                 Email Address
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">mail</span>
+              <div className="relative flex items-center">
+                <Mail className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   id="reg-email"
                   type="email"
@@ -163,31 +191,27 @@ export const SignUp = () => {
                     setEmail(e.target.value);
                     if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: null }));
                   }}
-                  placeholder="you@example.com"
+                  placeholder="name@example.com"
                   aria-invalid={!!fieldErrors.email}
-                  aria-describedby={fieldErrors.email ? "email-error" : undefined}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl bg-white text-slate-800 text-sm outline-none transition-all ${
-                    fieldErrors.email
-                      ? 'border-rose-400 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                  className={`w-full min-h-[42px] pl-10 pr-3.5 py-2 text-xs sm:text-sm text-slate-900 bg-white border rounded-xl shadow-2xs placeholder:text-slate-400 transition-all focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 ${
+                    fieldErrors.email ? 'border-rose-400 bg-rose-50/20' : 'border-slate-200/90'
                   }`}
                 />
               </div>
               {fieldErrors.email && (
-                <p id="email-error" className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {fieldErrors.email}
+                <p className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
+                  <span>•</span> {fieldErrors.email}
                 </p>
               )}
             </div>
 
             {/* Password */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide" htmlFor="reg-password">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="reg-password">
                 Password
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">lock</span>
+              <div className="relative flex items-center">
+                <Lock className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   id="reg-password"
                   type={showPass ? 'text' : 'password'}
@@ -198,37 +222,32 @@ export const SignUp = () => {
                   }}
                   placeholder="Minimum 8 characters"
                   aria-invalid={!!fieldErrors.password}
-                  aria-describedby={fieldErrors.password ? "password-error" : undefined}
-                  className={`w-full pl-10 pr-10 py-3 border rounded-xl bg-white text-slate-800 text-sm outline-none transition-all ${
-                    fieldErrors.password
-                      ? 'border-rose-400 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                  className={`w-full min-h-[42px] pl-10 pr-10 py-2 text-xs sm:text-sm text-slate-900 bg-white border rounded-xl shadow-2xs placeholder:text-slate-400 transition-all focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 ${
+                    fieldErrors.password ? 'border-rose-400 bg-rose-50/20' : 'border-slate-200/90'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  aria-label={showPass ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3.5 text-slate-400 hover:text-slate-600 p-1"
                 >
-                  <span className="material-symbols-outlined text-base">{showPass ? 'visibility_off' : 'visibility'}</span>
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {fieldErrors.password && (
-                <p id="password-error" className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {fieldErrors.password}
+                <p className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
+                  <span>•</span> {fieldErrors.password}
                 </p>
               )}
             </div>
 
             {/* Confirm Password */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide" htmlFor="reg-confirm">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="reg-confirm">
                 Confirm Password
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">lock_reset</span>
+              <div className="relative flex items-center">
+                <Lock className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   id="reg-confirm"
                   type={showConfirmPass ? 'text' : 'password'}
@@ -237,85 +256,67 @@ export const SignUp = () => {
                     setConfirmPassword(e.target.value);
                     if (fieldErrors.confirmPassword) setFieldErrors((prev) => ({ ...prev, confirmPassword: null }));
                   }}
-                  placeholder="Repeat password"
+                  placeholder="Repeat your password"
                   aria-invalid={!!fieldErrors.confirmPassword}
-                  aria-describedby={fieldErrors.confirmPassword ? "confirm-error" : undefined}
-                  className={`w-full pl-10 pr-10 py-3 border rounded-xl bg-white text-slate-800 text-sm outline-none transition-all ${
-                    fieldErrors.confirmPassword
-                      ? 'border-rose-400 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                  className={`w-full min-h-[42px] pl-10 pr-10 py-2 text-xs sm:text-sm text-slate-900 bg-white border rounded-xl shadow-2xs placeholder:text-slate-400 transition-all focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 ${
+                    fieldErrors.confirmPassword ? 'border-rose-400 bg-rose-50/20' : 'border-slate-200/90'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPass(!showConfirmPass)}
-                  aria-label={showConfirmPass ? "Hide confirm password" : "Show confirm password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3.5 text-slate-400 hover:text-slate-600 p-1"
                 >
-                  <span className="material-symbols-outlined text-base">{showConfirmPass ? 'visibility_off' : 'visibility'}</span>
+                  {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {fieldErrors.confirmPassword && (
-                <p id="confirm-error" className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {fieldErrors.confirmPassword}
+                <p className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
+                  <span>•</span> {fieldErrors.confirmPassword}
                 </p>
               )}
             </div>
 
             {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold rounded-xl shadow-md shadow-blue-100 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {loading ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Creating Account...
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-base">person_add</span>
-                  Create Account
-                </>
-              )}
-            </button>
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full min-h-[42px] py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+              >
+                {loading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Creating your vault...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Create Free Account</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Terms and Privacy Agreement */}
+            <p className="text-[11px] text-slate-400 text-center leading-relaxed">
+              By creating an account, you agree to our{' '}
+              <Link to="/terms" className="text-indigo-600 hover:underline font-semibold">Terms of Service</Link>
+              {' '}and{' '}
+              <Link to="/privacy" className="text-indigo-600 hover:underline font-semibold">Privacy Policy</Link>.
+            </p>
           </form>
 
-          {/* Divider */}
-          <div className="relative flex items-center gap-3">
-            <div className="flex-1 border-t border-slate-200" />
-            <span className="text-xs text-slate-400 font-medium">or</span>
-            <div className="flex-1 border-t border-slate-200" />
-          </div>
-
-          {/* Google OAuth Option */}
-          <button
-            type="button"
-            onClick={() => alert('Google OAuth integration will be available in future releases.')}
-            className="w-full flex items-center justify-center gap-3 py-3 border border-slate-200 rounded-xl bg-slate-50/50 hover:bg-slate-100 text-slate-600 text-sm font-semibold transition-all shadow-2xs relative group cursor-pointer"
-          >
-            <svg className="w-5 h-5 opacity-80" viewBox="0 0 24 24">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-            </svg>
-            <span>Sign up with Google</span>
-            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded-full ml-1">
-              Coming Soon
-            </span>
-          </button>
-
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-xs text-slate-500">
             Already have an account?{' '}
-            <Link to="/signin" className="text-blue-600 font-semibold hover:text-blue-700 transition-colors">
+            <Link to="/signin" className="text-indigo-600 font-semibold hover:text-indigo-700 transition-colors">
               Sign In
             </Link>
           </p>
+
         </div>
       </div>
+
     </div>
   );
 };

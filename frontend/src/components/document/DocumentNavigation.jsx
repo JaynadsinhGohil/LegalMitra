@@ -18,7 +18,7 @@ export const DocumentNavigation = ({ activeSection, setActiveSection }) => {
   };
 
   return (
-    <aside className="w-full lg:w-64 bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-4 shrink-0 self-start sticky top-36">
+    <aside className="w-full lg:w-64 bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs space-y-4 shrink-0 lg:self-start lg:sticky lg:top-36">
       <div>
         <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">
           Document Navigation

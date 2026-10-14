@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { documentService } from '../services/documentService';
-import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { Skeleton } from '../components/ui/Skeleton';
+import { Modal } from '../components/ui/Modal';
 import { DocumentHeader } from '../components/document/DocumentHeader';
 import { DocumentNavigation } from '../components/document/DocumentNavigation';
 import { OverviewSection } from '../components/document/OverviewSection';
@@ -32,11 +33,7 @@ export const DocumentDetails = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
-  useEffect(() => {
-    fetchDocumentDetails();
-  }, [id, token]);
-
-  const fetchDocumentDetails = async () => {
+  const fetchDocumentDetails = useCallback(async () => {
     if (!id || !token) return;
     try {
       setLoading(true);
@@ -69,7 +66,11 @@ export const DocumentDetails = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, token]);
+
+  useEffect(() => {
+    fetchDocumentDetails();
+  }, [fetchDocumentDetails]);
 
   const handleStartProcess = async () => {
     if (!id || !token) return;
@@ -104,8 +105,39 @@ export const DocumentDetails = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <LoadingSpinner label="Loading document details..." />
+      <div className="min-h-screen bg-slate-50 pb-16">
+        <div className="bg-white border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-5">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-60" />
+              <div className="flex gap-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Skeleton className="h-9 w-24 rounded-xl" />
+              <Skeleton className="h-9 w-24 rounded-xl" />
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <Skeleton className="h-12 w-full rounded-2xl" />
+          <div className="flex flex-col lg:flex-row gap-8">
+            <div className="w-full lg:w-64 space-y-3">
+              <Skeleton className="h-10 w-full rounded-xl" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
+            <div className="flex-1 space-y-6">
+              <Skeleton className="h-44 w-full rounded-2xl" />
+              <Skeleton className="h-64 w-full rounded-2xl" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -194,13 +226,22 @@ export const DocumentDetails = () => {
             )}
 
             {docData.status === 'completed' && (
-              <button
-                disabled
-                className="px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-not-allowed"
-              >
-                <span className="material-symbols-outlined text-base">check_circle</span>
-                Processing Complete
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => navigate(`/document/${id}/results`)}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-base">analytics</span>
+                  View Full Report
+                </button>
+                <button
+                  onClick={() => navigate(`/document/${id}/chat`)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base">forum</span>
+                  Ask Document AI
+                </button>
+              </div>
             )}
 
             {docData.status === 'failed' && (
@@ -268,60 +309,52 @@ export const DocumentDetails = () => {
         </div>
       </div>
 
-      {/* ── Delete Confirmation Modal ── */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center gap-3 text-rose-600">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-xl">delete_forever</span>
-              </div>
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-lg">Delete Document?</h3>
-                <p className="text-xs text-slate-400">This action will permanently delete the document file.</p>
-              </div>
+      {/* ── Accessible Delete Confirmation Modal ── */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete Document?"
+        footer={
+          <>
+            <button
+              onClick={() => setShowDeleteModal(false)}
+              disabled={isDeleting}
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+            >
+              {isDeleting ? 'Deleting...' : 'Delete Document'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 text-rose-600">
+            <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-xl">delete_forever</span>
             </div>
-
-            <p className="text-sm text-slate-600">
-              Are you sure you want to permanently delete <span className="font-bold text-slate-800">{docData.title || docData.filename}</span>? This action cannot be undone.
-            </p>
-
-            {deleteError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-                <span className="material-symbols-outlined text-sm shrink-0">error</span>
-                <span>{deleteError}</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                disabled={isDeleting}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmDelete}
-                disabled={isDeleting}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                {isDeleting ? (
-                  <>
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Deleting...
-                  </>
-                ) : (
-                  <>
-                    <span className="material-symbols-outlined text-sm">delete</span>
-                    Delete Document
-                  </>
-                )}
-              </button>
+            <div>
+              <p className="text-xs text-slate-500">This action will permanently delete the document file.</p>
             </div>
           </div>
+
+          <p className="text-sm text-slate-600">
+            Are you sure you want to permanently delete <span className="font-bold text-slate-800">{docData.title || docData.filename}</span>? This action cannot be undone.
+          </p>
+
+          {deleteError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+              <span className="material-symbols-outlined text-sm shrink-0">error</span>
+              <span>{deleteError}</span>
+            </div>
+          )}
         </div>
-      )}
+      </Modal>
 
     </div>
   );

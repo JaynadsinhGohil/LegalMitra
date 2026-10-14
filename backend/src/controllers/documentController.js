@@ -3,6 +3,9 @@ const fs = require('fs');
 const mongoose = require('mongoose');
 const Document = require('../models/Document');
 const Message = require('../models/Message');
+const DocumentChunk = require('../models/DocumentChunk');
+const Reminder = require('../models/Reminder');
+const { enqueueProcessingJob } = require('../jobs/processingJob');
 
 // Helper to format clean document titles from filenames
 const formatTitle = (filename) => {
@@ -17,7 +20,11 @@ const formatTitle = (filename) => {
 
 const uploadDocument = async (req, res, next) => {
   if (!req.file) {
-    return res.status(400).json({ success: false, message: 'No file uploaded' });
+    return res.status(400).json({
+      success: false,
+      message: 'No file uploaded',
+      code: 'NO_FILE'
+    });
   }
 
   const tempFilePath = req.file.path;
@@ -37,7 +44,8 @@ const uploadDocument = async (req, res, next) => {
       language,
       status: 'uploaded',
       pageCount: null,
-      errorMessage: null
+      errorMessage: null,
+      failureReason: null
     });
 
     await doc.save();
@@ -54,12 +62,18 @@ const uploadDocument = async (req, res, next) => {
     // Move file from temporary staging to target directory
     fs.renameSync(tempFilePath, targetPath);
 
+    // Enqueue document into background text extraction & analysis queue
+    enqueueProcessingJob(doc._id);
+
+    // Return immediately with document ID
     res.status(201).json({
       success: true,
       message: 'Document uploaded successfully',
+      documentId: doc._id,
       data: {
         document: {
           id: doc._id,
+          documentId: doc._id,
           title: doc.title,
           originalFileName: doc.originalFileName,
           fileType: doc.fileType,
@@ -85,18 +99,31 @@ const getDocuments = async (req, res, next) => {
   try {
     const docs = await Document.find({ userId: req.user.id }).sort({ createdAt: -1 });
     
-    const formattedDocs = docs.map((doc) => ({
-      id: doc._id,
-      title: doc.title,
-      originalFileName: doc.originalFileName,
-      fileType: doc.fileType,
-      fileSize: doc.fileSize,
-      documentType: doc.documentType,
-      language: doc.language,
-      status: doc.status,
-      createdAt: doc.createdAt,
-      updatedAt: doc.updatedAt
-    }));
+    const formattedDocs = docs.map((doc) => {
+      const risks = doc.analysis?.risks || doc.analysisResults?.risks || [];
+      const highRiskCount = Array.isArray(risks)
+        ? risks.filter((r) => r.severity === 'high').length
+        : 0;
+      const hasHighRisk = highRiskCount > 0;
+
+      return {
+        id: doc._id,
+        title: doc.title,
+        originalFileName: doc.originalFileName,
+        fileType: doc.fileType,
+        fileSize: doc.fileSize,
+        documentType: doc.documentType,
+        language: doc.language,
+        status: doc.status,
+        pageCount: doc.pageCount,
+        failureReason: doc.failureReason || doc.errorMessage || null,
+        errorMessage: doc.errorMessage || doc.failureReason || null,
+        highRiskCount,
+        hasHighRisk,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt
+      };
+    });
 
     res.json({
       success: true,
@@ -113,21 +140,29 @@ const getDocumentById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Step 4: Validate Document ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid document ID' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid document ID format',
+        code: 'INVALID_ID'
+      });
     }
 
-    // Step 3: Check Document Ownership (Document must belong to authenticated user)
     const doc = await Document.findOne({ _id: id, userId: req.user.id });
-    
-    // Step 5: Document Not Found (Return 404 if missing or unowned)
     if (!doc) {
-      return res.status(404).json({ success: false, message: 'Document not found' });
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found or access denied',
+        code: 'DOCUMENT_NOT_FOUND'
+      });
     }
+
+    const effectiveFailureReason = doc.failureReason || doc.errorMessage || null;
 
     res.json({
       success: true,
+      status: doc.status,
+      failureReason: effectiveFailureReason,
       data: {
         document: {
           id: doc._id,
@@ -139,10 +174,57 @@ const getDocumentById = async (req, res, next) => {
           language: doc.language,
           status: doc.status,
           pageCount: doc.pageCount,
-          errorMessage: doc.errorMessage,
+          extractedText: doc.extractedText,
+          extractionMethod: doc.extractionMethod,
+          failureReason: effectiveFailureReason,
+          errorMessage: effectiveFailureReason,
+          analysis: doc.analysis || doc.analysisResults || null,
+          analysisResults: doc.analysisResults || doc.analysis || null,
           createdAt: doc.createdAt,
           updatedAt: doc.updatedAt
         }
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getDocumentStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid document ID format',
+        code: 'INVALID_ID'
+      });
+    }
+
+    const doc = await Document.findOne({ _id: id, userId: req.user.id });
+    if (!doc) {
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found or access denied',
+        code: 'DOCUMENT_NOT_FOUND'
+      });
+    }
+
+    const effectiveFailureReason = doc.failureReason || doc.errorMessage || null;
+
+    res.json({
+      success: true,
+      status: doc.status,
+      failureReason: effectiveFailureReason,
+      data: {
+        id: doc._id,
+        status: doc.status,
+        failureReason: effectiveFailureReason,
+        errorMessage: effectiveFailureReason,
+        extractionMethod: doc.extractionMethod,
+        pageCount: doc.pageCount,
+        updatedAt: doc.updatedAt
       }
     });
   } catch (err) {
@@ -154,18 +236,24 @@ const deleteDocument = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Step 10: Validate Document ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid document ID' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid document ID format',
+        code: 'INVALID_ID'
+      });
     }
 
-    // Step 8: Ownership Check (Document must exist and belong to authenticated user)
     const doc = await Document.findOne({ _id: id, userId: req.user.id });
     if (!doc) {
-      return res.status(404).json({ success: false, message: 'Document not found' });
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found or access denied',
+        code: 'DOCUMENT_NOT_FOUND'
+      });
     }
 
-    // Step 9: Remove physical file directory if exists (uploads/userId/documentId/)
+    // Remove physical file directory if exists (uploads/userId/documentId/)
     const docDir = path.join(__dirname, '../../uploads', req.user.id.toString(), doc._id.toString());
     if (fs.existsSync(docDir)) {
       try {
@@ -175,11 +263,22 @@ const deleteDocument = async (req, res, next) => {
       }
     }
 
-    // Delete MongoDB document record & associated messages
+    // 2. Delete MongoDB document record (containing extractedText and analysis)
     await Document.findByIdAndDelete(id);
+
+    // 3. Delete associated chunks & embeddings
+    await DocumentChunk.deleteMany({ documentId: id });
+
+    // 4. Delete associated chat messages
     await Message.deleteMany({ documentId: id });
 
-    res.json({ success: true, message: 'Document deleted successfully' });
+    // 5. Delete associated reminders
+    await Reminder.deleteMany({ documentId: id });
+
+    res.json({
+      success: true,
+      message: 'Document and all associated records deleted successfully'
+    });
   } catch (err) {
     next(err);
   }
@@ -189,37 +288,43 @@ const processDocument = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    // Step 7: Validate Document ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ success: false, message: 'Invalid document ID' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid document ID format',
+        code: 'INVALID_ID'
+      });
     }
 
-    // Step 7: Ownership Check
     const doc = await Document.findOne({ _id: id, userId: req.user.id });
     if (!doc) {
-      return res.status(404).json({ success: false, message: 'Document not found' });
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found or access denied',
+        code: 'DOCUMENT_NOT_FOUND'
+      });
     }
 
-    // Step 11: Duplicate processing guard
-    if (doc.status === 'processing') {
-      return res.status(400).json({ success: false, message: 'Document is already being processed.' });
+    if (doc.status === 'extracting' || doc.status === 'analyzing') {
+      return res.status(400).json({
+        success: false,
+        message: 'Document is already being processed.',
+        code: 'ALREADY_PROCESSING'
+      });
     }
 
-    // Step 12: Completed document guard
-    if (doc.status === 'completed') {
-      return res.status(400).json({ success: false, message: 'Document has already been processed.' });
-    }
-
-    // Step 8: Transition to processing state & record timestamp
-    doc.status = 'processing';
-    doc.processingStartedAt = new Date();
+    // Reset status and failureReason for processing/retry
+    doc.status = 'uploaded';
+    doc.failureReason = null;
     doc.errorMessage = null;
-
+    doc.processingStartedAt = new Date();
     await doc.save();
+
+    enqueueProcessingJob(doc._id);
 
     res.json({
       success: true,
-      message: 'Document processing started.',
+      message: 'Document processing initiated.',
       data: {
         document: {
           id: doc._id,
@@ -235,10 +340,56 @@ const processDocument = async (req, res, next) => {
   }
 };
 
+const exportDocument = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const format = (req.query.format || 'pdf').toLowerCase();
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid document ID format',
+        code: 'INVALID_ID'
+      });
+    }
+
+    const doc = await Document.findOne({ _id: id, userId: req.user.id });
+    if (!doc) {
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found or access denied',
+        code: 'DOCUMENT_NOT_FOUND'
+      });
+    }
+
+    const safeTitle = (doc.title || doc.originalFileName || 'LegalMitra_Report')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .substring(0, 50);
+
+    const { generateMarkdownReport, generatePdfReport } = require('../services/exportService');
+
+    if (format === 'md' || format === 'markdown') {
+      const markdown = generateMarkdownReport(doc);
+      res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_Report.md"`);
+      return res.send(markdown);
+    }
+
+    // Default to PDF
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}_Report.pdf"`);
+    generatePdfReport(doc, res);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   uploadDocument,
   getDocuments,
   getDocumentById,
+  getDocumentStatus,
   deleteDocument,
   processDocument,
+  exportDocument,
 };

@@ -65,30 +65,30 @@ export const DocumentHeader = ({ document }) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs text-slate-600 flex-wrap bg-white px-3 py-2 rounded-xl border border-slate-200/60 shadow-2xs">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-4 text-xs text-slate-600 bg-white p-3 rounded-xl border border-slate-200/70 shadow-2xs">
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">Document Type</span>
-              <span className="font-bold text-slate-800">{document.documentType}</span>
+              <span className="font-bold text-slate-800">{document.type || document.documentType || 'Document'}</span>
             </div>
-            <div className="w-px h-6 bg-slate-200" />
+            <div className="hidden sm:block w-px h-6 bg-slate-200" />
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">Language</span>
-              <span className="font-bold text-slate-800">{document.language}</span>
+              <span className="font-bold text-slate-800">{document.language || 'English'}</span>
             </div>
-            <div className="w-px h-6 bg-slate-200" />
+            <div className="hidden sm:block w-px h-6 bg-slate-200" />
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">Pages</span>
-              <span className="font-bold text-slate-800">{document.pages}</span>
+              <span className="font-bold text-slate-800">{document.pageCount || document.pages || 'N/A'}</span>
             </div>
-            <div className="w-px h-6 bg-slate-200" />
+            <div className="hidden sm:block w-px h-6 bg-slate-200" />
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">File Size</span>
-              <span className="font-bold text-slate-800">{document.fileSize}</span>
+              <span className="font-bold text-slate-800">{document.fileSize || 'N/A'}</span>
             </div>
-            <div className="w-px h-6 bg-slate-200" />
+            <div className="hidden sm:block w-px h-6 bg-slate-200" />
             <div>
               <span className="text-slate-400 block text-[10px] uppercase font-semibold">Uploaded</span>
-              <span className="font-bold text-slate-800">{document.uploadedAt}</span>
+              <span className="font-bold text-slate-800">{document.uploadedAt || 'Recent'}</span>
             </div>
           </div>
         </div>

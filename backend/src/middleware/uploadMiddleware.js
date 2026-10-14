@@ -21,8 +21,14 @@ const storage = multer.diskStorage({
 
 // File filter for extension and MIME type validation
 const fileFilter = (req, file, cb) => {
-  const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png'];
-  const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/pjpeg'];
+  const allowedExtensions = ['.pdf', '.docx', '.png', '.jpg', '.jpeg'];
+  const allowedMimeTypes = [
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/png',
+    'image/jpeg',
+    'image/pjpeg'
+  ];
 
   const ext = path.extname(file.originalname).toLowerCase();
   const mime = file.mimetype.toLowerCase();
@@ -33,7 +39,7 @@ const fileFilter = (req, file, cb) => {
   if (isExtValid && isMimeValid) {
     cb(null, true);
   } else {
-    const err = new Error('Unsupported file type. Only PDF, JPG, JPEG, and PNG files are allowed.');
+    const err = new Error('Unsupported file type. Only PDF, DOCX, PNG, JPG, and JPEG files are allowed.');
     err.code = 'LIMIT_FILE_TYPES';
     cb(err, false);
   }
@@ -47,27 +53,41 @@ const upload = multer({
   }
 });
 
-// Wrapper middleware to return structured JSON errors
+const uploadFields = upload.fields([
+  { name: 'file', maxCount: 1 },
+  { name: 'document', maxCount: 1 }
+]);
+
+// Wrapper middleware to return consistent structured JSON errors
 const uploadMiddleware = (req, res, next) => {
-  upload.single('file')(req, res, (err) => {
+  uploadFields(req, res, (err) => {
     if (err) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).json({
           success: false,
-          message: 'File size exceeds 10 MB limit. Please select a smaller file.'
+          message: 'File size exceeds 10 MB limit. Please select a smaller file.',
+          code: 'LIMIT_FILE_SIZE'
         });
       }
       if (err.code === 'LIMIT_FILE_TYPES') {
         return res.status(415).json({
           success: false,
-          message: err.message
+          message: err.message,
+          code: 'LIMIT_FILE_TYPES'
         });
       }
       return res.status(400).json({
         success: false,
-        message: err.message || 'File upload error.'
+        message: err.message || 'File upload error.',
+        code: err.code || 'UPLOAD_ERROR'
       });
     }
+
+    // Normalize req.file from either 'file' or 'document'
+    if (req.files) {
+      req.file = (req.files.file && req.files.file[0]) || (req.files.document && req.files.document[0]) || null;
+    }
+
     next();
   });
 };

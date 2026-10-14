@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AuthContext, AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -14,20 +14,23 @@ import { Results } from './pages/Results';
 import { Chat } from './pages/Chat';
 import { Dashboard } from './pages/Dashboard';
 import { Profile } from './pages/Profile';
-import { DocumentDetails } from './pages/DocumentDetails';
+import { Styleguide } from './pages/Styleguide';
+import { PrivacyPolicy } from './pages/PrivacyPolicy';
+import { TermsOfService } from './pages/TermsOfService';
+import { LoadingSpinner } from './components/common/LoadingSpinner';
 
 
 // Layout wrapper to conditionally render Navbar and Footer
-// Only shown on public marketing pages: /, /about, /contact
+// Only shown on public marketing pages: /, /about, /contact, /privacy, /terms
 const AppLayout = ({ children }) => {
   const location = useLocation();
-  const publicMarketingRoutes = ['/', '/about', '/contact'];
+  const publicMarketingRoutes = ['/', '/about', '/contact', '/styleguide', '/privacy', '/terms'];
   const showShell = publicMarketingRoutes.includes(location.pathname);
 
   return (
     <div className="flex flex-col min-h-screen">
       {showShell && <Navbar />}
-      <div className="flex-grow flex flex-col">{children}</div>
+      <div key={location.pathname} className="flex-grow flex flex-col page-enter">{children}</div>
       {showShell && <Footer />}
     </div>
   );
@@ -39,11 +42,8 @@ const ProtectedRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="bg-slate-50 min-h-screen flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-slate-400 text-sm font-medium">Verifying secure session...</p>
-        </div>
+      <div className="bg-[#F8FAFC] min-h-screen flex items-center justify-center">
+        <LoadingSpinner label="Verifying secure session..." />
       </div>
     );
   }
@@ -70,6 +70,12 @@ const PublicOnlyRoute = ({ children }) => {
   return children;
 };
 
+// Backward-compatibility redirect preserving :id for legacy document URLs
+export const LegacyDocumentRedirect = () => {
+  const { id } = useParams();
+  return <Navigate to={`/document/${id}/results`} replace />;
+};
+
 export default function App() {
   return (
     <AuthProvider>
@@ -80,6 +86,9 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/styleguide" element={<Styleguide />} />
 
             {/* Public Auth Routes (Redirects if logged in) */}
             <Route path="/signin" element={<PublicOnlyRoute><SignIn /></PublicOnlyRoute>} />
@@ -91,14 +100,14 @@ export default function App() {
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
 
-            {/* Structured Resource Routes */}
-            <Route path="/documents/:id" element={<ProtectedRoute><DocumentDetails /></ProtectedRoute>} />
-            <Route path="/document/:id/details" element={<ProtectedRoute><DocumentDetails /></ProtectedRoute>} />
-            <Route path="/document/:id/processing" element={<ProtectedRoute><Processing /></ProtectedRoute>} />
+            {/* Canonical Structured Resource Routes */}
             <Route path="/document/:id/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
+            <Route path="/document/:id/processing" element={<ProtectedRoute><Processing /></ProtectedRoute>} />
             <Route path="/document/:id/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
 
-            {/* Backward Compatibility Query Parameter Routes */}
+            {/* Backward Compatibility & Legacy Document Routes */}
+            <Route path="/documents/:id" element={<ProtectedRoute><LegacyDocumentRedirect /></ProtectedRoute>} />
+            <Route path="/document/:id/details" element={<ProtectedRoute><LegacyDocumentRedirect /></ProtectedRoute>} />
             <Route path="/processing" element={<ProtectedRoute><Processing /></ProtectedRoute>} />
             <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
             <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />

@@ -29,6 +29,14 @@ export const AuthProvider = ({ children }) => {
     fetchUser();
   }, [token]);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout();
+    };
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, []);
+
   const login = async (email, password) => {
     const data = await authService.login(email, password);
     localStorage.setItem('token', data.token);

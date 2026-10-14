@@ -1,4 +1,4 @@
-import { API_URL, fetchWithAuth } from './api';
+import { fetchWithAuth } from './api';
 
 export const documentService = {
   getDocuments: async (token) => {

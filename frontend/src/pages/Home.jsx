@@ -1,116 +1,177 @@
 import React, { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { 
+  Sparkles, 
+  UploadCloud, 
+  ShieldCheck, 
+  MessageSquare, 
+  Languages, 
+  ArrowRight, 
+  CheckCircle2, 
+  Lock,
+  Layers,
+  Search
+} from 'lucide-react';
 
 export const Home = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
 
   return (
-    <div className="bg-white text-slate-800 pt-16 min-h-screen">
+    <div className="bg-[#F8FAFC] text-slate-800 min-h-screen">
 
-      {/* ─── HERO ─── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50 border-b border-slate-100">
-        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/binding-dark.png')] opacity-[0.03]" />
-        <div className="relative max-w-6xl mx-auto px-6 py-20 md:py-28 text-center space-y-7">
-          <div className="inline-flex items-center gap-2 bg-blue-100 border border-blue-200 text-blue-700 text-xs font-semibold px-4 py-1.5 rounded-full">
-            <span className="material-symbols-outlined text-sm" style={{fontVariationSettings:"'FILL' 1"}}>auto_awesome</span>
-            RAG-Powered Legal Intelligence · Free for Citizens
+      {/* ─── HERO SECTION ─── */}
+      <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28">
+        {/* Ambient background glow */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.15),rgba(255,255,255,0))] pointer-events-none" />
+
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-7">
+          
+          <div className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-200/60 text-indigo-700 text-xs font-semibold px-4 py-1.5 rounded-full shadow-2xs">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>AI Legal Document Intelligence · Free for Citizens & SMBs</span>
           </div>
-          <h1 className="text-4xl md:text-6xl font-extrabold text-slate-900 leading-tight tracking-tight">
-            Understand Any Legal<br />
-            <span className="text-blue-600">Notice in Seconds</span>
+
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 leading-[1.1] tracking-tight">
+            Understand Any Legal Document <br className="hidden sm:inline" />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700">
+              in Seconds, Not Hours
+            </span>
           </h1>
-          <p className="max-w-2xl mx-auto text-slate-500 text-lg leading-relaxed">
-            LegalMitra uses advanced AI to translate complex legal language into plain, simple words. Upload your contract, lease, or property notice — get an instant summary, risk alerts, and a personal AI that answers your questions directly from the document.
+
+          <p className="max-w-2xl mx-auto text-slate-600 text-sm sm:text-base md:text-lg leading-relaxed font-normal">
+            LegalMitra translates complex legal language into plain, actionable explanations. Upload contracts, rental agreements, or property notices to instantly identify risks, deadlines, and chat with your document in your native language.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               onClick={() => navigate(user ? '/upload' : '/signup')}
-              className="w-full sm:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-200 transition-all text-base flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-7 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm rounded-xl shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
             >
-              <span className="material-symbols-outlined">upload_file</span>
-              {user ? 'Upload a Document' : 'Get Started Free'}
+              <UploadCloud className="w-4 h-4" />
+              <span>{user ? 'Upload Document Now' : 'Start Analyzing Free'}</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
             {user && (
-              <Link to="/dashboard" className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold rounded-xl transition-all text-base flex items-center justify-center gap-2">
-                <span className="material-symbols-outlined text-blue-600">grid_view</span>
-                My Document Vault
+              <Link 
+                to="/dashboard" 
+                className="w-full sm:w-auto px-6 py-3.5 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm rounded-xl border border-slate-200/90 shadow-2xs transition-all flex items-center justify-center gap-2"
+              >
+                <span>Go to Document Vault</span>
               </Link>
             )}
           </div>
+
+          {/* Trust points */}
+          <div className="pt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500 font-medium">
+            <div className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <span>No Legal Background Required</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Lock className="w-4 h-4 text-indigo-500" />
+              <span>Private & 256-Bit Encrypted</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Languages className="w-4 h-4 text-blue-500" />
+              <span>Hindi, Gujarati & Marathi Support</span>
+            </div>
+          </div>
+
         </div>
       </section>
 
-      {/* ─── HOW IT WORKS ─── */}
-      <section className="max-w-6xl mx-auto px-6 py-16 md:py-20">
+      {/* ─── PROCESS / HOW IT WORKS ─── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center mb-12 space-y-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-600">Simple 4-Step Process</p>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900">How LegalMitra Works</h2>
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Step-by-Step Clarity</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">How LegalMitra Works</h2>
+          <p className="text-slate-500 text-sm max-w-lg mx-auto">From upload to complete legal clarity in four automated steps.</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
-            { icon: 'upload_file', num: '1', title: 'Upload Your Document', desc: 'Drag and drop your PDF contract, notice, or rental agreement.', color: 'blue' },
-            { icon: 'text_fields', num: '2', title: 'OCR & Text Extraction', desc: 'Our AI reads and extracts all text including from scanned documents.', color: 'indigo' },
-            { icon: 'database', num: '3', title: 'RAG Vector Indexing', desc: 'Document is chunked and stored in a vector database for instant retrieval.', color: 'violet' },
-            { icon: 'forum', num: '4', title: 'Summary + AI Chat', desc: 'Get plain-language risks, summaries, and chat with your document.', color: 'emerald' },
+            { icon: UploadCloud, num: '01', title: 'Upload Document', desc: 'Drag & drop any contract, lease, or tax notice in PDF, JPG, or PNG.', color: 'blue' },
+            { icon: Search, num: '02', title: 'Automated Extraction', desc: 'Our AI scans all paragraphs, sections, and fine print, including scans.', color: 'indigo' },
+            { icon: Layers, num: '03', title: 'Risk & Clause Analysis', desc: 'Hidden penalty clauses, payment dates, and traps are flagged clearly.', color: 'violet' },
+            { icon: MessageSquare, num: '04', title: 'Plain-English Q&A', desc: 'Ask specific questions and get citations straight from the document.', color: 'emerald' },
           ].map((s) => (
-            <div key={s.num} className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow space-y-4 relative overflow-hidden">
-              <div className={`w-11 h-11 rounded-xl flex items-center justify-center bg-${s.color}-50 text-${s.color}-600`}>
-                <span className="material-symbols-outlined text-xl">{s.icon}</span>
+            <div key={s.num} className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs hover:shadow-md hover:border-slate-300 transition-all space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-2xs">
+                  <s.icon className="w-5 h-5 stroke-[1.8]" />
+                </div>
+                <span className="text-xs font-mono font-bold text-slate-300">{s.num}</span>
               </div>
-              <div className="absolute top-4 right-5 text-5xl font-black text-slate-50">{s.num}</div>
               <div>
                 <h3 className="font-bold text-slate-900 text-base mb-1">{s.title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{s.desc}</p>
+                <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{s.desc}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ─── FEATURES ─── */}
-      <section className="bg-slate-50 border-y border-slate-100">
-        <div className="max-w-6xl mx-auto px-6 py-16 md:py-20">
-          <div className="text-center mb-12 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-widest text-blue-600">Key Features</p>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900">Built for Every Citizen</h2>
+      {/* ─── VALUE HIGHLIGHTS ─── */}
+      <section className="bg-white border-y border-slate-200/70 py-16 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Core Capabilities</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Designed for Peace of Mind</h2>
           </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { icon: 'shield', color: 'rose', title: 'Risk Detection', desc: 'Hidden penalty clauses, eviction rules, and financial risks are flagged clearly in red with plain descriptions.' },
-              { icon: 'forum', color: 'blue', title: 'Chat with Document', desc: 'Ask questions in plain language like "What if I pay late?" and get answers cited directly from your contract.' },
-              { icon: 'translate', color: 'emerald', title: 'Multilingual Support', desc: 'Receive summaries in Hindi, Gujarati, or Marathi — making legal clarity accessible to every rural citizen.' },
-            ].map((f) => (
-              <div key={f.title} className="bg-white border border-slate-100 rounded-2xl p-7 shadow-sm space-y-4">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${f.color}-50 text-${f.color}-600`}>
-                  <span className="material-symbols-outlined text-2xl" style={{fontVariationSettings:"'FILL' 1"}}>{f.icon}</span>
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">{f.title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed">{f.desc}</p>
+            <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-7 shadow-2xs hover:shadow-sm transition-all space-y-3">
+              <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-            ))}
+              <h3 className="text-base font-bold text-slate-900">Severity-Coded Risk Alerts</h3>
+              <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                Never miss an early termination penalty, automatic price escalation, or liability waiver. Clauses are categorized into High, Medium, and Low risk.
+              </p>
+            </div>
+
+            <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-7 shadow-2xs hover:shadow-sm transition-all space-y-3">
+              <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <MessageSquare className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900">Interactive Document Chat</h3>
+              <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                Chat naturally with your legal papers. Ask "What is the penalty for late rent?" or "When is the tax appeal deadline?" and receive exact clause citations.
+              </p>
+            </div>
+
+            <div className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-7 shadow-2xs hover:shadow-sm transition-all space-y-3">
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <Languages className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900">Multilingual Accessibility</h3>
+              <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                English legal contracts can be explained in Hindi, Gujarati, or Marathi. Ensuring every citizen understands their legal commitments.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── TESTIMONIAL STRIP ─── */}
-      <section className="max-w-4xl mx-auto px-6 py-14 text-center space-y-4">
-        <p className="text-2xl font-bold text-slate-900">"Finally, I understood what my landlord made me sign."</p>
-        <p className="text-slate-400 text-sm">— Raju Bhai, Farmer, Surat, Gujarat · Property Tax Notice</p>
-      </section>
-
-      {/* ─── CTA FOOTER STRIP ─── */}
-      <section className="bg-blue-600 text-white">
-        <div className="max-w-4xl mx-auto px-6 py-12 text-center space-y-5">
-          <h2 className="text-2xl md:text-3xl font-extrabold">Ready to Understand Your Legal Documents?</h2>
-          <p className="text-blue-100 text-sm">Free. No legal knowledge required. Upload in seconds.</p>
-          <button
-            onClick={() => navigate(user ? '/upload' : '/signup')}
-            className="px-8 py-3 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors shadow-md"
-          >
-            {user ? 'Upload Document Now' : 'Create Free Account'}
-          </button>
+      {/* ─── BOTTOM CTA ─── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 rounded-3xl p-8 sm:p-12 text-center text-white space-y-5 shadow-sm relative overflow-hidden">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight">
+            Stop Signing Documents You Don't Understand
+          </h2>
+          <p className="text-blue-100 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
+            Protect yourself from hidden fees, unfair liabilities, and missed deadlines. Free to get started.
+          </p>
+          <div className="pt-2">
+            <button
+              onClick={() => navigate(user ? '/upload' : '/signup')}
+              className="px-8 py-3.5 bg-white text-indigo-700 font-bold text-xs sm:text-sm rounded-xl hover:bg-blue-50 transition-all shadow-sm active:scale-95 cursor-pointer"
+            >
+              {user ? 'Upload Document Now' : 'Create Free Account in Seconds'}
+            </button>
+          </div>
         </div>
       </section>
 

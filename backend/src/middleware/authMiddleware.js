@@ -6,7 +6,8 @@ const authMiddleware = (req, res, next) => {
   if (!authHeader) {
     return res.status(401).json({
       success: false,
-      message: 'No authorization token provided. Access denied.'
+      message: 'No authorization token provided. Access denied.',
+      code: 'NO_TOKEN'
     });
   }
 
@@ -15,7 +16,8 @@ const authMiddleware = (req, res, next) => {
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: 'Malformed authorization token. Access denied.'
+        message: 'Malformed authorization token. Access denied.',
+        code: 'MALFORMED_TOKEN'
       });
     }
 
@@ -23,9 +25,17 @@ const authMiddleware = (req, res, next) => {
     req.user = decoded;
     next();
   } catch (err) {
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        message: 'Authorization token has expired. Please log in again.',
+        code: 'TOKEN_EXPIRED'
+      });
+    }
     return res.status(401).json({
       success: false,
-      message: 'Invalid or expired authorization token.'
+      message: 'Invalid or expired authorization token.',
+      code: 'INVALID_TOKEN'
     });
   }
 };

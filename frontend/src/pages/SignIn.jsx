@@ -1,6 +1,18 @@
 import React, { useState, useContext } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { 
+  Scale, 
+  Mail, 
+  Lock, 
+  Eye, 
+  EyeOff, 
+  CheckCircle2, 
+  AlertCircle, 
+  ArrowRight,
+  ShieldCheck,
+  Sparkles
+} from 'lucide-react';
 
 export const SignIn = () => {
   const [email, setEmail] = useState('');
@@ -53,77 +65,98 @@ export const SignIn = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#F8FAFC] flex">
 
-      {/* ── Left Panel (Branding) ── */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 to-indigo-700 flex-col justify-between p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "url('https://www.transparenttextures.com/patterns/cubes.png')" }} />
+      {/* ── Left Panel (Branding & Trust) ── */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white flex-col justify-between p-12 relative overflow-hidden">
+        {/* Subtle radial ambient glow */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[radial-gradient(circle,_rgba(99,102,241,0.2)_0%,_transparent_70%)] pointer-events-none" />
+
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 text-white font-extrabold text-2xl relative hover:opacity-90 transition-opacity">
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>gavel</span>
-          LegalMitra
+        <Link to="/" className="flex items-center gap-2.5 text-white font-extrabold text-xl relative z-10 hover:opacity-90 transition-opacity">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
+            <Scale className="w-5 h-5" />
+          </div>
+          <span>LegalMitra</span>
+          <span className="text-[10px] bg-indigo-500/30 text-indigo-300 font-bold px-2 py-0.5 rounded border border-indigo-400/20">AI</span>
         </Link>
-        {/* Quote */}
-        <div className="relative space-y-6">
-          <p className="text-white text-3xl font-bold leading-snug">
-            "Your legal rights, explained in plain language — for every citizen."
-          </p>
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 text-blue-100">
-              <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-              <span className="text-sm font-medium">AI-powered risk detection in seconds</span>
+
+        {/* Middle Value Pitch */}
+        <div className="relative z-10 space-y-6 max-w-lg">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-semibold backdrop-blur-xs">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Empowering Citizens with Legal Clarity</span>
+          </div>
+
+          <h2 className="text-3xl xl:text-4xl font-extrabold text-white leading-tight tracking-tight">
+            "Understand your rights before you sign."
+          </h2>
+
+          <div className="space-y-3 pt-2">
+            <div className="flex items-center gap-3 text-slate-300 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Instant AI risk and penalty clause detection</span>
             </div>
-            <div className="flex items-center gap-3 text-blue-100">
-              <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-              <span className="text-sm font-medium">RAG-based "Chat with your Document"</span>
+            <div className="flex items-center gap-3 text-slate-300 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Interactive Q&A cited directly from your documents</span>
             </div>
-            <div className="flex items-center gap-3 text-blue-100">
-              <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-              <span className="text-sm font-medium">Hindi, Gujarati & Marathi support</span>
+            <div className="flex items-center gap-3 text-slate-300 text-sm">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>Multilingual legal breakdowns (English, Hindi, Gujarati)</span>
             </div>
           </div>
         </div>
-        <p className="text-blue-200 text-xs relative">© 2025 LegalMitra AI. All rights reserved.</p>
+
+        {/* Footer */}
+        <div className="relative z-10 flex items-center gap-2 text-slate-400 text-xs font-medium">
+          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <span>Bank-grade 256-bit encryption & complete data privacy</span>
+        </div>
       </div>
 
       {/* ── Right Panel (Form) ── */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md space-y-8">
+      <div className="flex-1 flex items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <div className="w-full max-w-md space-y-7">
+
           {/* Header */}
           <div className="space-y-1">
-            <Link to="/" className="inline-flex items-center gap-2 text-blue-600 lg:hidden font-extrabold text-2xl mb-4 hover:opacity-80 transition-opacity">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>gavel</span>
-              LegalMitra
+            <Link to="/" className="inline-flex items-center gap-2 text-slate-900 lg:hidden font-extrabold text-xl mb-4 hover:opacity-80 transition-opacity">
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                <Scale className="w-4 h-4" />
+              </div>
+              <span>LegalMitra</span>
             </Link>
-            <h1 className="text-2xl font-extrabold text-slate-900">Welcome back</h1>
-            <p className="text-slate-500 text-sm">Sign in to your LegalMitra account</p>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sign in to your account</h1>
+            <p className="text-slate-500 text-xs sm:text-sm">Access your private legal document vault</p>
           </div>
 
           {/* Registration Success Banner */}
           {successMessage && !error && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-sm flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-emerald-600 text-base shrink-0">check_circle</span>
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-center gap-2 shadow-2xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {/* General Error Alert */}
           {error && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm flex items-center gap-2.5" role="alert">
-              <span className="material-symbols-outlined text-rose-500 text-base shrink-0">error</span>
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-center gap-2 shadow-2xs" role="alert">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+
             {/* Email Address */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide" htmlFor="signin-email">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="signin-email">
                 Email Address
               </label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">mail</span>
+              <div className="relative flex items-center">
+                <Mail className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   id="signin-email"
                   type="email"
@@ -135,17 +168,16 @@ export const SignIn = () => {
                   placeholder="you@example.com"
                   aria-invalid={!!fieldErrors.email}
                   aria-describedby={fieldErrors.email ? "email-error" : undefined}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl bg-white text-slate-800 text-sm outline-none transition-all ${
+                  className={`w-full min-h-[42px] pl-10 pr-3.5 py-2 text-xs sm:text-sm text-slate-900 bg-white border rounded-xl shadow-2xs placeholder:text-slate-400 transition-all focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 ${
                     fieldErrors.email
-                      ? 'border-rose-400 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                      ? 'border-rose-400 bg-rose-50/20'
+                      : 'border-slate-200/90'
                   }`}
                 />
               </div>
               {fieldErrors.email && (
                 <p id="email-error" className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {fieldErrors.email}
+                  <span>•</span> {fieldErrors.email}
                 </p>
               )}
             </div>
@@ -153,15 +185,19 @@ export const SignIn = () => {
             {/* Password */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide" htmlFor="signin-password">
+                <label className="block text-xs font-semibold text-slate-700" htmlFor="signin-password">
                   Password
                 </label>
-                <a href="#" onClick={(e) => { e.preventDefault(); alert('Password reset functionality will be available in future steps.'); }} className="text-xs text-blue-600 hover:text-blue-700 font-semibold">
+                <a 
+                  href="#" 
+                  onClick={(e) => { e.preventDefault(); alert('Password reset is available by contacting support.'); }} 
+                  className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                >
                   Forgot password?
                 </a>
               </div>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-base">lock</span>
+              <div className="relative flex items-center">
+                <Lock className="w-4 h-4 absolute left-3.5 text-slate-400 pointer-events-none" />
                 <input
                   id="signin-password"
                   type={showPass ? 'text' : 'password'}
@@ -173,25 +209,24 @@ export const SignIn = () => {
                   placeholder="••••••••"
                   aria-invalid={!!fieldErrors.password}
                   aria-describedby={fieldErrors.password ? "password-error" : undefined}
-                  className={`w-full pl-10 pr-10 py-3 border rounded-xl bg-white text-slate-800 text-sm outline-none transition-all ${
+                  className={`w-full min-h-[42px] pl-10 pr-10 py-2 text-xs sm:text-sm text-slate-900 bg-white border rounded-xl shadow-2xs placeholder:text-slate-400 transition-all focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 ${
                     fieldErrors.password
-                      ? 'border-rose-400 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+                      ? 'border-rose-400 bg-rose-50/20'
+                      : 'border-slate-200/90'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
                   aria-label={showPass ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                  className="absolute right-3.5 text-slate-400 hover:text-slate-600 transition-colors p-1"
                 >
-                  <span className="material-symbols-outlined text-base">{showPass ? 'visibility_off' : 'visibility'}</span>
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {fieldErrors.password && (
                 <p id="password-error" className="text-xs text-rose-600 font-medium flex items-center gap-1 mt-1">
-                  <span className="material-symbols-outlined text-sm">error</span>
-                  {fieldErrors.password}
+                  <span>•</span> {fieldErrors.password}
                 </p>
               )}
             </div>
@@ -200,55 +235,32 @@ export const SignIn = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold rounded-xl shadow-md shadow-blue-100 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[42px] py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
             >
               {loading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Logging in...
+                  <span>Signing in...</span>
                 </>
               ) : (
                 <>
-                  <span className="material-symbols-outlined text-base">login</span>
-                  Sign In
+                  <span>Sign In</span>
+                  <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="relative flex items-center gap-3">
-            <div className="flex-1 border-t border-slate-200" />
-            <span className="text-xs text-slate-400 font-medium">or</span>
-            <div className="flex-1 border-t border-slate-200" />
-          </div>
-
-          {/* Google OAuth Option */}
-          <button
-            type="button"
-            onClick={() => alert('Google OAuth integration will be available in future releases.')}
-            className="w-full flex items-center justify-center gap-3 py-3 border border-slate-200 rounded-xl bg-slate-50/50 hover:bg-slate-100 text-slate-600 text-sm font-semibold transition-all shadow-2xs relative group cursor-pointer"
-          >
-            <svg className="w-5 h-5 opacity-80" viewBox="0 0 24 24">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-            </svg>
-            <span>Continue with Google</span>
-            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded-full ml-1">
-              Coming Soon
-            </span>
-          </button>
-
-          <p className="text-center text-sm text-slate-500">
-            Don't have an account?{' '}
-            <Link to="/signup" className="text-blue-600 font-semibold hover:text-blue-700 transition-colors">
-              Sign Up
+          <p className="text-center text-xs text-slate-500 pt-2">
+            Don't have an account yet?{' '}
+            <Link to="/signup" className="text-indigo-600 font-semibold hover:text-indigo-700 transition-colors">
+              Create an account
             </Link>
           </p>
+
         </div>
       </div>
+
     </div>
   );
 };
