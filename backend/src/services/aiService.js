@@ -38,6 +38,20 @@ class AIService {
     }
   }
 
+  getProviderStatus() {
+    const hasLiveKey = Boolean(
+      (this.provider === 'openai' && this.openaiApiKey) ||
+      (this.provider === 'gemini' && this.geminiApiKey)
+    );
+    return {
+      provider: hasLiveKey ? this.provider : 'offline_mock',
+      isSimulated: !hasLiveKey,
+      model: hasLiveKey
+        ? (this.provider === 'openai' ? this.openaiModel : this.geminiModel)
+        : 'deterministic_mock'
+    };
+  }
+
   /**
    * Helper that executes an async function with timeout and exponential backoff retry.
    */
@@ -73,27 +87,47 @@ class AIService {
    * @returns {Promise<string>} - Raw JSON response string
    */
   async generateStructuredJson({ prompt, systemInstruction = '', timeoutMs = 50000, maxRetries = 3 }) {
-    // If no real API key is configured in dev/test, generate deterministic fallback analysis
-    if (!this.geminiApiKey && !this.openaiApiKey) {
-      console.warn('[AIService] No GEMINI_API_KEY or OPENAI_API_KEY detected. Using deterministic fallback generator.');
+    const hasLiveKey = Boolean(
+      (this.provider === 'openai' && this.openaiApiKey) ||
+      (this.provider === 'gemini' && this.geminiApiKey)
+    );
+
+    // In production, require valid provider credentials - do not silently emit heuristic simulations
+    if (!hasLiveKey && process.env.NODE_ENV === 'production') {
+      const requiredKey = this.provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+      throw new Error(`Production requires a configured AI provider, but missing credentials for '${this.provider}'. Set ${requiredKey} in environment variables.`);
+    }
+
+    // In development / testing environments when keys are absent, provide deterministic mock
+    if (!hasLiveKey) {
+      console.warn('[AIService] No live API key configured. Generating deterministic simulated analysis for offline testing.');
       return this.generateMockFallbackJson(prompt);
     }
 
     return this.withRetryAndTimeout(async () => {
+      let rawText = '';
       if (this.provider === 'openai' && this.openaiClient) {
-        return this.callOpenAI({ prompt, systemInstruction, jsonMode: true });
+        rawText = await this.callOpenAI({ prompt, systemInstruction, jsonMode: true });
+      } else if (this.geminiClient) {
+        rawText = await this.callGemini({ prompt, systemInstruction, jsonMode: true });
+      } else if (this.openaiClient) {
+        rawText = await this.callOpenAI({ prompt, systemInstruction, jsonMode: true });
+      } else {
+        throw new Error(`Configured LLM provider '${this.provider}' does not have an active client.`);
       }
 
-      // Default to Gemini
-      if (this.geminiClient) {
-        return this.callGemini({ prompt, systemInstruction, jsonMode: true });
+      // Inject truthful metadata into valid JSON output
+      try {
+        const parsed = JSON.parse(rawText);
+        parsed._meta = {
+          provider: this.provider,
+          isSimulated: false,
+          model: this.provider === 'openai' ? this.openaiModel : this.geminiModel
+        };
+        return JSON.stringify(parsed);
+      } catch (parseErr) {
+        return rawText;
       }
-
-      if (this.openaiClient) {
-        return this.callOpenAI({ prompt, systemInstruction, jsonMode: true });
-      }
-
-      throw new Error(`Configured LLM provider '${this.provider}' does not have an active API key or client.`);
     }, { timeoutMs, maxRetries });
   }
 
@@ -158,7 +192,17 @@ class AIService {
    * Generates a plain text response from the configured LLM.
    */
   async generateText({ prompt, systemInstruction = '' }) {
-    if (!this.geminiApiKey && !this.openaiApiKey) {
+    const hasLiveKey = Boolean(
+      (this.provider === 'openai' && this.openaiApiKey) ||
+      (this.provider === 'gemini' && this.geminiApiKey)
+    );
+
+    if (!hasLiveKey && process.env.NODE_ENV === 'production') {
+      const requiredKey = this.provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+      throw new Error(`Production requires live AI chat, but missing credentials for '${this.provider}'. Set ${requiredKey} in environment variables.`);
+    }
+
+    if (!hasLiveKey) {
       return this.generateMockFallbackText(prompt);
     }
 
@@ -187,8 +231,17 @@ class AIService {
    */
   async generateStream({ prompt, systemInstruction = '', onDelta }) {
     let fullText = '';
+    const hasLiveKey = Boolean(
+      (this.provider === 'openai' && this.openaiApiKey) ||
+      (this.provider === 'gemini' && this.geminiApiKey)
+    );
 
-    if (!this.geminiApiKey && !this.openaiApiKey) {
+    if (!hasLiveKey && process.env.NODE_ENV === 'production') {
+      const requiredKey = this.provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+      throw new Error(`Production requires live AI streaming, but missing credentials for '${this.provider}'. Set ${requiredKey} in environment variables.`);
+    }
+
+    if (!hasLiveKey) {
       const fallback = this.generateMockFallbackText(prompt);
       const words = fallback.split(' ');
       for (const word of words) {
@@ -257,6 +310,34 @@ class AIService {
     if (!isCovered) {
       return 'This topic is not covered in the document.';
     }
+
+    const chunksMatch = prompt.match(/<DOCUMENT_CHUNKS>([\s\S]*?)<\/DOCUMENT_CHUNKS>/i);
+    const questionMatch = prompt.match(/User Question:\s*([\s\S]*?)(?:\n\nAnswer the question|$)/i);
+    const chunksText = chunksMatch ? chunksMatch[1].trim() : '';
+    const questionText = questionMatch ? questionMatch[1].trim().toLowerCase() : '';
+
+    if (chunksText && !chunksText.startsWith('No relevant document clauses found')) {
+      const stopWords = new Set(['what', 'when', 'where', 'which', 'that', 'this', 'with', 'from', 'have', 'does', 'will', 'there', 'their', 'about', 'into', 'your', 'the', 'and', 'for', 'are', 'how']);
+      const keywords = (questionText.match(/[a-z0-9]{3,}/g) || []).filter((w) => !stopWords.has(w));
+      const candidateLines = chunksText
+        .split(/\n+/)
+        .map((l) => l.replace(/^"|"$/g, '').trim())
+        .filter((l) => l.length > 15 && !l.startsWith('[Source '));
+
+      if (candidateLines.length > 0) {
+        const scored = candidateLines.map((line) => {
+          const lower = line.toLowerCase();
+          const score = keywords.reduce((acc, kw) => acc + (lower.includes(kw) ? 1 : 0), 0);
+          return { line, score };
+        }).sort((a, b) => b.score - a.score);
+
+        const topLines = scored.slice(0, 2).map((s) => s.line);
+        const pageMatch = chunksText.match(/Page:\s*(\d+)/i);
+        const pageNum = pageMatch ? pageMatch[1] : '1';
+        return `Based on the uploaded document [Page ${pageNum}, Chunk 1]: "${topLines.join(' ')}"`;
+      }
+    }
+
     return 'Based on the document terms, this clause specifies defined timelines and binding requirements. Please refer to [Chunk 1, Page 1] for exact language and terms.';
   }
 
@@ -266,7 +347,7 @@ class AIService {
    */
   generateMockFallbackJson(prompt) {
     let docContent = prompt;
-    const docMatch = prompt.match(/<DOCUMENT_DATA>([\s\S]*?)<\/DOCUMENT_DATA>/i);
+    const docMatch = prompt.match(/<DOCUMENT_DATA>\r?\n([\s\S]*?)\r?\n<\/DOCUMENT_DATA>/i);
     if (docMatch && docMatch[1]) {
       docContent = docMatch[1].trim();
     }
@@ -283,14 +364,27 @@ class AIService {
       detectedType = 'Mutual Non-Disclosure Agreement';
     }
 
-    // 2. Extract Parties
+    // 2. Extract Parties cleanly without crossing into subsequent labels
     const extractedParties = [];
-    const partyMatches = docContent.match(/(?:Assessee|Owner|Landlord|Tenant|Between|And)\s*[:\-]?\s*([A-Za-z0-9\s,\.]{3,45})/gi);
-    if (partyMatches) {
-      partyMatches.slice(0, 3).forEach((m) => {
-        const cleanName = m.replace(/(?:Assessee|Owner|Landlord|Tenant|Between|And)\s*[:\-]?\s*/i, '').trim();
-        if (cleanName.length > 2 && !extractedParties.includes(cleanName)) {
-          extractedParties.push(cleanName);
+    const partyStopRegex = /\s+(?:Payment|Property|Ward|Notice|Total|Due|Date|Deadline|Address|Phone|Email|Tax|PAN|GST|Rent|Lease|Term|Amount)\b/i;
+    const inlinePartyRegex = /(?:Assessee\s*\/\s*Property Owner|Assessee|Property Owner|Owner|Landlord|Tenant|Disclosing Party|Receiving Party|Employer|Employee|Lender|Borrower)\s*[:\-]\s*([^:\n]{3,70})/gi;
+    let pMatch;
+    while ((pMatch = inlinePartyRegex.exec(docContent)) !== null && extractedParties.length < 4) {
+      let cleanName = pMatch[1].replace(/\s*\(.*?\)\s*/g, ' ');
+      const stopIdx = cleanName.search(partyStopRegex);
+      if (stopIdx > 0) cleanName = cleanName.slice(0, stopIdx);
+      cleanName = cleanName.replace(/[,;.\-]+$/, '').replace(/\s+/g, ' ').trim();
+      if (cleanName.length > 2 && !extractedParties.includes(cleanName)) {
+        extractedParties.push(cleanName);
+      }
+    }
+    const betweenRegex = /\bbetween\s+([A-Z][A-Za-z0-9\s,\.&]+?)\s+and\s+([A-Z][A-Za-z0-9\s,\.&]+?)(?:\s+on\b|\.|,|$)/gi;
+    let bMatch;
+    while ((bMatch = betweenRegex.exec(docContent)) !== null && extractedParties.length < 4) {
+      [bMatch[1], bMatch[2]].forEach((p) => {
+        const clean = p.trim();
+        if (clean.length > 2 && !extractedParties.includes(clean)) {
+          extractedParties.push(clean);
         }
       });
     }
@@ -307,51 +401,89 @@ class AIService {
       .filter((l) => l.length > 20 && !l.startsWith('===') && !l.startsWith('<'));
 
     const riskLines = allLines.filter((l) =>
-      /penalty|interest|forfeiture|liquidated|damages|late fee|indemnify|distress warrant/i.test(l)
+      /penalty|interest|forfeiture|liquidated|damages|late fee|indemnify|distress warrant|terminat|default|accelerat/i.test(l)
     );
 
     const primaryRiskLine = riskLines[0] || allLines[1] || 'Failure to comply may result in statutory penalties.';
     const secondaryRiskLine = riskLines[1] || allLines[2] || 'Breach of obligations shall attract liquidated liabilities.';
+    const tertiaryRiskLine = riskLines[2] || (riskLines.length > 0 ? null : allLines[3]);
 
     const risks = [
       {
         title: detectedType.includes('Tax')
-          ? 'Statutory Penal Interest & Attachment Risk'
+          ? 'Statutory Penal Interest & Property Attachment Risk'
           : detectedType.includes('Lease')
-          ? 'Deposit Forfeiture & Late Fee Penalty'
-          : 'Liquidated Damages & Breach Liability',
+          ? 'Unfavorable Late Fee & Deposit Forfeiture Clause'
+          : 'Liquidated Damages & Disproportionate Breach Liability',
         severity: 'high',
-        explanation: 'This clause exposes the obligated party to steep monetary penalties or unilateral forfeiture.',
+        explanation: 'This provision creates an onerous unilateral financial liability upon default or delayed payment. Concern: Lacks reasonable cure notice before enforcement actions or statutory penalties trigger.',
         sourceQuote: primaryRiskLine
       }
     ];
 
-    if (riskLines.length > 1) {
+    if (secondaryRiskLine) {
       risks.push({
-        title: 'Secondary Enforcement Provision',
+        title: 'Unfavorable Termination or Enforcement Right',
         severity: 'medium',
-        explanation: 'Enforcement procedures and recovery rights applicable under default.',
+        explanation: 'Enforcement procedures and recovery rights applicable under default. Concern: Restricts procedural defense options or imposes abbreviated timeline for curing objections.',
         sourceQuote: secondaryRiskLine
       });
     }
 
+    if (tertiaryRiskLine) {
+      risks.push({
+        title: 'Indemnity and Consequential Liability Allocation',
+        severity: 'medium',
+        explanation: 'Clause allocates unilateral operational liability. Concern: Party may be held responsible for indirect or third-party liabilities without reciprocal landlord/vendor indemnification.',
+        sourceQuote: tertiaryRiskLine
+      });
+    }
+
+    // 4. Extract real dates from the document text instead of hardcoded dummy dates
+    const extractedDates = [];
+    const dateRegex = /((?:[A-Za-z\/-]+\s+){0,3}(?:date|deadline|due|expir(?:ing|es|ed)?|commenc(?:ing|es|ed)?|appeal|rebate|notice|term)(?:\s*\/\s*[A-Za-z\s]+)?)\s*[:\-]?\s*(?:on\s+)?(\d{1,2}(?:st|nd|rd|th)?[-\/\s]+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[-\/\s,]+\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4})/gi;
+    let dateMatch;
+    while ((dateMatch = dateRegex.exec(docContent)) !== null && extractedDates.length < 4) {
+      const rawLabel = dateMatch[1].replace(/^[\s\-•*]+/, '').trim();
+      const cleanedDateStr = dateMatch[2].replace(/(\d+)(?:st|nd|rd|th)/i, '$1').trim();
+      const parsed = new Date(cleanedDateStr);
+      let isoDate = dateMatch[2].trim();
+      if (!isNaN(parsed.getTime())) {
+        const yyyy = parsed.getFullYear();
+        const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+        const dd = String(parsed.getDate()).padStart(2, '0');
+        isoDate = `${yyyy}-${mm}-${dd}`;
+      }
+      extractedDates.push({
+        label: rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1),
+        date: isoDate,
+        note: 'Extracted directly from document text'
+      });
+    }
+
+    const summarySnippet = allLines.slice(0, 3).join(' ').substring(0, 360);
+
     return JSON.stringify({
+      _meta: {
+        provider: 'offline_heuristic',
+        isSimulated: true,
+        model: 'deterministic_mock'
+      },
       documentType: detectedType,
-      plainSummary: `This ${detectedType} outlines legally binding obligations, financial covenants, and procedural requirements governing the participating parties. It details payment schedules, compliance standards, and consequences for breach or delayed performance.`,
+      plainSummary: summarySnippet
+        ? `Summary of ${detectedType} (Offline Heuristic Mode): ${summarySnippet}${summarySnippet.length >= 360 ? '...' : ''}`
+        : `Executive Summary: This ${detectedType} outlines legally binding obligations, financial covenants, and procedural requirements governing the participating parties.`,
       parties: extractedParties,
-      keyDates: [
-        { label: 'Commencement / Notice Date', date: '2026-11-01', note: 'Effective date of notice or term' },
-        { label: 'Final Payment / Due Date', date: '2026-11-30', note: 'Deadline for settlement before penalty accrual' }
-      ],
+      keyDates: extractedDates,
       keyTakeaways: [
-        'All deadlines must be met strictly to avoid automatic statutory or contractual penalties.',
-        'Parties are held to defined liabilities as specified in the signed clauses.',
-        'Official notices and objections must be communicated in writing within the required window.'
+        ...allLines.slice(0, 2).map((l) => `Document Clause: ${l.substring(0, 180)}`),
+        'Strict Deadlines: Verify all payment, notice, and appeal dates directly in the source document.',
+        'Configure GEMINI_API_KEY or OPENAI_API_KEY in backend/.env for full AI-powered legal comprehension.'
       ],
       risks,
       actionItems: [
-        { task: 'Verify all amounts, billing periods, and party details against records.', dueDate: '2026-11-15', priority: 'medium' },
-        { task: 'Remit outstanding balance or file formal appeal before final deadline.', dueDate: '2026-11-30', priority: 'high' }
+        { task: 'Review financial obligations and compare billed amounts with prior transaction records.', dueDate: extractedDates[0]?.date || null, priority: 'medium' },
+        { task: 'Verify all deadlines and cure periods before signing or proceeding.', dueDate: extractedDates[1]?.date || extractedDates[0]?.date || null, priority: 'high' }
       ]
     });
   }

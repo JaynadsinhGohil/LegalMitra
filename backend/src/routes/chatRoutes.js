@@ -9,7 +9,7 @@ router.post('/', authMiddleware, validate(chatMessageSchema), sendMessage);
 router.post('/message', authMiddleware, validate(chatMessageSchema), sendMessage);
 router.post('/send', authMiddleware, validate(chatMessageSchema), sendMessage);
 router.post('/stream', authMiddleware, validate(chatMessageSchema), (req, res, next) => {
-  req.query.stream = 'true';
+  res.locals.isStreaming = true;
   sendMessage(req, res, next);
 });
 

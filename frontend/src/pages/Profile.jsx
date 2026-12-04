@@ -1,6 +1,7 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { documentService } from '../services/documentService';
 import { 
   Calendar, 
   FolderOpen, 
@@ -11,8 +12,27 @@ import {
 } from 'lucide-react';
 
 export const Profile = () => {
-  const { user, logout } = useContext(AuthContext);
+  const { user, token, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  const [vaultStats, setVaultStats] = useState({ count: 0, totalBytes: 0, loaded: false });
+
+  useEffect(() => {
+    if (!token) return;
+    documentService.getDocuments(token)
+      .then((docs) => {
+        const list = Array.isArray(docs) ? docs : [];
+        const totalBytes = list.reduce((sum, d) => sum + (Number(d.fileSize) || 0), 0);
+        setVaultStats({ count: list.length, totalBytes, loaded: true });
+      })
+      .catch(() => setVaultStats((prev) => ({ ...prev, loaded: true })));
+  }, [token]);
+
+  const formatBytes = (bytes) => {
+    if (!bytes) return '0 KB';
+    return bytes < 1024 * 1024
+      ? `${(bytes / 1024).toFixed(1)} KB`
+      : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
   const handleLogout = () => {
     logout();
@@ -101,12 +121,12 @@ export const Profile = () => {
                   <p className="font-semibold text-slate-800">{user.email || '—'}</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-slate-400 font-medium">Vault Status</span>
-                  <p className="font-semibold text-emerald-600">Active & Encrypted</p>
+                  <span className="text-slate-400 font-medium">Documents in Vault</span>
+                  <p className="font-semibold text-slate-800">{vaultStats.loaded ? `${vaultStats.count} document(s)` : 'Loading...'}</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-slate-400 font-medium">Storage Allocation</span>
-                  <p className="font-semibold text-slate-800">Unlimited (Free Tier)</p>
+                  <span className="text-slate-400 font-medium">Storage Used</span>
+                  <p className="font-semibold text-slate-800">{vaultStats.loaded ? formatBytes(vaultStats.totalBytes) : 'Calculating...'}</p>
                 </div>
               </div>
             </div>

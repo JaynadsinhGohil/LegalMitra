@@ -1,0 +1,11 @@
+--- Page 1 ---
+COMMERCIAL SERVICES AGREEMENT
+This Commercial Services Agreement is entered into by and between CloudTech Services Inc. ("Provider") and Retail Holdings LLC ("Customer").
+
+1. SCOPE OF SERVICES: Provider agrees to deliver enterprise cloud hosting and infrastructure maintenance.
+2. PAYMENT AND COMPENSATION: Customer shall pay Provider the fixed service fee of $14,500 USD per calendar month.
+3. PAYMENT DUE DATE: All monthly invoice payments are due in full on or before November 15, 2026.
+
+--- Page 2 ---
+4. TERMINATION CLAUSE: Either party may terminate this Agreement without cause upon providing sixty (60) days prior written notice, subject to payment of all accrued fees.
+5. PENALTY ON DEFAULT: If Customer fails to remit payment within ten (10) days of the due date, Provider may immediately suspend all cloud services and assess a late penalty of 1.5% per month on the unpaid balance.

@@ -5,7 +5,7 @@ const Document = require('../models/Document');
 const Message = require('../models/Message');
 const DocumentChunk = require('../models/DocumentChunk');
 const Reminder = require('../models/Reminder');
-const { enqueueProcessingJob } = require('../jobs/processingJob');
+const { enqueueProcessingJob, processingQueue } = require('../jobs/processingJob');
 
 // Helper to format clean document titles from filenames
 const formatTitle = (filename) => {
@@ -176,6 +176,8 @@ const getDocumentById = async (req, res, next) => {
           pageCount: doc.pageCount,
           extractedText: doc.extractedText,
           extractionMethod: doc.extractionMethod,
+          aiProvider: doc.aiProvider || doc.analysis?._meta?.provider || null,
+          isSimulated: Boolean(doc.isSimulated || doc.analysis?._meta?.isSimulated),
           failureReason: effectiveFailureReason,
           errorMessage: effectiveFailureReason,
           analysis: doc.analysis || doc.analysisResults || null,
@@ -305,7 +307,7 @@ const processDocument = async (req, res, next) => {
       });
     }
 
-    if (doc.status === 'extracting' || doc.status === 'analyzing') {
+    if (processingQueue.isProcessing(doc._id) || doc.status === 'extracting' || doc.status === 'analyzing') {
       return res.status(400).json({
         success: false,
         message: 'Document is already being processed.',

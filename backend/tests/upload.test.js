@@ -27,6 +27,8 @@ describe('Document Upload Validation', () => {
   });
 
   afterAll(async () => {
+    const { processingQueue } = require('../src/jobs/processingJob');
+    await processingQueue.drain(4000);
     await mongoose.disconnect();
   });
 

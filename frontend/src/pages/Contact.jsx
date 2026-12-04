@@ -1,13 +1,33 @@
 import React, { useState } from 'react';
-import { Mail, Send, CheckCircle2, School, Code2 } from 'lucide-react';
+import { Mail, Send, CheckCircle2, School, Code2, AlertCircle } from 'lucide-react';
+import { API_URL } from '../services/api';
 
 export const Contact = () => {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`${API_URL}/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      });
+      const data = await res.json();
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || 'Unable to send inquiry. Please try again.');
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || 'Network error while sending message.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -91,6 +111,13 @@ export const Contact = () => {
             ) : (
               <form onSubmit={handleSubmit} className="bg-white border border-slate-200/80 rounded-2xl shadow-xs p-6 sm:p-7 space-y-4">
                 <h3 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">Send an Inquiry</h3>
+
+                {error && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
@@ -148,10 +175,11 @@ export const Contact = () => {
 
                 <button 
                   type="submit" 
-                  className="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                  disabled={submitting}
+                  className="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Message</span>
+                  <span>{submitting ? 'Sending...' : 'Send Message'}</span>
                 </button>
               </form>
             )}

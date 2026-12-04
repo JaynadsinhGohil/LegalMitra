@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const mongoose = require('mongoose');
 const Document = require('../models/Document');
 const extractionService = require('../services/extractionService');
 const analysisService = require('../services/analysisService');
@@ -13,13 +14,19 @@ const { reminderService } = require('../services/reminderService');
  * 1. Mark status as 'extracting'
  * 2. Run extractionService.extractText to get clean text, page count, and method
  * 3. Mark status as 'analyzing'
- * 4. TODO: Hook for Phase 2 LLM analysis pipeline
+ * 4. Run analysisService.analyzeDocument for structured legal analysis
  * 5. Mark status as 'completed'
  * On failure: Sets status as 'failed' with failureReason
  *
  * @param {string|mongoose.Types.ObjectId} documentId - ID of document to process
  */
 async function executeProcessingJob(documentId) {
+  // Gracefully skip if MongoDB connection is not open (e.g. during test teardown)
+  if (mongoose.connection.readyState !== 1) {
+    console.warn(`[ProcessingJob] Database is not connected (readyState: ${mongoose.connection.readyState}). Skipping job for ${documentId}.`);
+    return;
+  }
+
   let doc;
   try {
     doc = await Document.findById(documentId);
@@ -66,7 +73,7 @@ async function executeProcessingJob(documentId) {
     doc.pageCount = extractionResult.pageCount || 1;
     doc.extractionMethod = extractionResult.method || 'unknown';
 
-    // Embed and store document chunks in DocumentChunk collection (Phase 3)
+    // Embed and store document chunks in DocumentChunk collection
     if (doc.extractedText && doc.extractedText.trim().length > 0) {
       console.log(`[ProcessingJob] Document ${documentId}: chunking and generating embeddings...`);
       await embeddingService.embedAndStoreDocumentChunks({
@@ -81,10 +88,12 @@ async function executeProcessingJob(documentId) {
     await doc.save();
     console.log(`[ProcessingJob] Document ${documentId}: status -> analyzing (method: ${doc.extractionMethod})`);
 
-    // Step 3: Analysis Pipeline (Phase 2)
+    // Step 3: Analysis Pipeline
     console.log(`[ProcessingJob] Document ${documentId}: running LLM document analysis...`);
     if (doc.extractedText && doc.extractedText.trim().length > 0) {
-      const analysisOutput = await analysisService.analyzeDocument(doc.extractedText);
+      const analysisOutput = await analysisService.analyzeDocument(doc.extractedText, {
+        language: doc.language || 'English'
+      });
       doc.analysis = analysisOutput;
       doc.analysisResults = analysisOutput;
     } else {
@@ -107,7 +116,7 @@ async function executeProcessingJob(documentId) {
       doc.analysisResults = fallbackAnalysis;
     }
 
-    // Step 4: Generate Reminders from keyDates (Phase 4)
+    // Step 4: Generate Reminders from keyDates
     if (doc.analysis && Array.isArray(doc.analysis.keyDates)) {
       try {
         await reminderService.generateRemindersForDocument({
@@ -128,7 +137,7 @@ async function executeProcessingJob(documentId) {
 
   } catch (err) {
     console.error(`[ProcessingJob] Error processing document ${documentId}:`, err.message);
-    if (doc) {
+    if (doc && mongoose.connection.readyState === 1) {
       try {
         doc.status = 'failed';
         doc.failureReason = err.message || 'Processing failed during extraction.';
@@ -142,37 +151,91 @@ async function executeProcessingJob(documentId) {
 }
 
 /**
- * In-process asynchronous FIFO queue to process documents without external Redis broker.
+ * In-process asynchronous FIFO queue to process documents with active job tracking and graceful draining.
  */
 class InProcessQueue {
   constructor(concurrency = 2) {
     this.queue = [];
-    this.activeCount = 0;
+    this.activeJobs = new Set();
     this.concurrency = concurrency;
+    this.drainResolvers = [];
+  }
+
+  isProcessing(documentId) {
+    const idStr = documentId.toString();
+    return this.activeJobs.has(idStr) || this.queue.includes(idStr);
   }
 
   enqueue(documentId) {
-    this.queue.push(documentId.toString());
-    console.log(`[InProcessQueue] Enqueued document ${documentId}. Queue length: ${this.queue.length}`);
+    const idStr = documentId.toString();
+    if (this.isProcessing(idStr)) {
+      console.log(`[InProcessQueue] Document ${idStr} is already queued or active. Skipping duplicate enqueue.`);
+      return;
+    }
+    this.queue.push(idStr);
+    console.log(`[InProcessQueue] Enqueued document ${idStr}. Queue length: ${this.queue.length}`);
     this.processNext();
   }
 
   async processNext() {
-    if (this.activeCount >= this.concurrency || this.queue.length === 0) {
+    if (this.activeJobs.size >= this.concurrency || this.queue.length === 0) {
+      if (this.activeJobs.size === 0 && this.queue.length === 0) {
+        this.notifyDrain();
+      }
       return;
     }
 
     const nextId = this.queue.shift();
-    this.activeCount++;
+    this.activeJobs.add(nextId);
 
     try {
       await executeProcessingJob(nextId);
     } catch (err) {
       console.error(`[InProcessQueue] Uncaught error processing ${nextId}:`, err);
     } finally {
-      this.activeCount--;
+      this.activeJobs.delete(nextId);
+      if (this.activeJobs.size === 0 && this.queue.length === 0) {
+        this.notifyDrain();
+      }
       setImmediate(() => this.processNext());
     }
+  }
+
+  notifyDrain() {
+    while (this.drainResolvers.length > 0) {
+      const resolve = this.drainResolvers.shift();
+      resolve();
+    }
+  }
+
+  /**
+   * Awaits completion of all queued and active jobs, bounded by timeoutMs.
+   */
+  async drain(timeoutMs = 5000) {
+    if (this.activeJobs.size === 0 && this.queue.length === 0) {
+      return;
+    }
+    return new Promise((resolve) => {
+      let timer = null;
+      const onDrain = () => {
+        if (timer) clearTimeout(timer);
+        resolve();
+      };
+      this.drainResolvers.push(onDrain);
+
+      if (timeoutMs > 0) {
+        timer = setTimeout(() => {
+          const idx = this.drainResolvers.indexOf(onDrain);
+          if (idx !== -1) this.drainResolvers.splice(idx, 1);
+          console.warn(`[InProcessQueue] drain timed out after ${timeoutMs}ms (${this.activeJobs.size} active, ${this.queue.length} queued).`);
+          resolve();
+        }, timeoutMs);
+      }
+    });
+  }
+
+  clear() {
+    this.queue = [];
   }
 }
 
@@ -182,8 +245,41 @@ function enqueueProcessingJob(documentId) {
   processingQueue.enqueue(documentId);
 }
 
+/**
+ * Safely recovers documents interrupted during a previous server execution.
+ * Finds documents stuck in transitional states and re-enqueues them,
+ * ensuring no duplicate processing or corruption.
+ */
+async function recoverInterruptedJobs() {
+  if (mongoose.connection.readyState !== 1) {
+    console.warn('[ProcessingJob] Cannot recover jobs: database not connected.');
+    return 0;
+  }
+
+  try {
+    const stuckDocs = await Document.find({
+      status: { $in: ['uploaded', 'extracting', 'analyzing', 'processing'] }
+    }).select('_id status');
+
+    let recoveredCount = 0;
+    for (const doc of stuckDocs) {
+      if (!processingQueue.isProcessing(doc._id)) {
+        console.log(`[ProcessingJob] Recovering interrupted document ${doc._id} (previous status: ${doc.status})`);
+        processingQueue.enqueue(doc._id);
+        recoveredCount++;
+      }
+    }
+    return recoveredCount;
+  } catch (err) {
+    console.error('[ProcessingJob] Error during startup recovery:', err.message);
+    return 0;
+  }
+}
+
 module.exports = {
   enqueueProcessingJob,
   executeProcessingJob,
-  processingQueue
+  recoverInterruptedJobs,
+  processingQueue,
+  InProcessQueue
 };

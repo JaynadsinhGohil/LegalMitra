@@ -23,7 +23,8 @@ import {
   Clock, 
   X,
   FileCheck2,
-  Calendar
+  Calendar,
+  User
 } from 'lucide-react';
 
 export const Dashboard = () => {
@@ -48,28 +49,28 @@ export const Dashboard = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
-  const fetchDocuments = useCallback(async () => {
+  const fetchDocuments = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const data = await documentService.getDocuments(token);
       setDocuments(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'Unable to load your documents.');
+      if (!silent) setError(err.message || 'Unable to load your documents.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [token]);
 
-  const fetchReminders = useCallback(async () => {
+  const fetchReminders = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoadingReminders(true);
+      if (!silent) setLoadingReminders(true);
       const data = await reminderService.getReminders(token);
       setReminders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load reminders:', err);
     } finally {
-      setLoadingReminders(false);
+      if (!silent) setLoadingReminders(false);
     }
   }, [token]);
 
@@ -77,6 +78,31 @@ export const Dashboard = () => {
     fetchDocuments();
     fetchReminders();
   }, [fetchDocuments, fetchReminders]);
+
+  // Real-time polling: fast (2s) while any document is processing, background (10s) otherwise, plus on tab focus
+  const hasActiveProcessing = documents.some((d) =>
+    ['uploaded', 'extracting', 'analyzing', 'processing'].includes(d.status)
+  );
+
+  useEffect(() => {
+    if (!token) return;
+    const intervalMs = hasActiveProcessing ? 2000 : 10000;
+    const timer = setInterval(() => {
+      fetchDocuments({ silent: true });
+      fetchReminders({ silent: true });
+    }, intervalMs);
+
+    const handleFocus = () => {
+      fetchDocuments({ silent: true });
+      fetchReminders({ silent: true });
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [token, hasActiveProcessing, fetchDocuments, fetchReminders]);
 
   const handleDismissReminder = async (id, e) => {
     if (e) {
@@ -160,13 +186,16 @@ export const Dashboard = () => {
     if (!matchesSearch) return false;
     if (statusFilter === 'all') return true;
     if (statusFilter === 'high-risk') return doc.hasHighRisk || (doc.highRiskCount > 0);
+    if (statusFilter === 'processing') {
+      return ['uploaded', 'extracting', 'analyzing', 'processing'].includes(doc.status);
+    }
     return doc.status === statusFilter;
   });
 
   const stats = {
     total: documents.length,
     uploaded: documents.filter((d) => d.status === 'uploaded').length,
-    processing: documents.filter((d) => d.status === 'processing').length,
+    processing: documents.filter((d) => ['uploaded', 'extracting', 'analyzing', 'processing'].includes(d.status)).length,
     completed: documents.filter((d) => d.status === 'completed').length,
     highRisk: documents.filter((d) => d.hasHighRisk || (d.highRiskCount > 0)).length,
   };
@@ -194,7 +223,11 @@ export const Dashboard = () => {
               <UploadCloud className="w-3.5 h-3.5" />
               <span>Upload File</span>
             </Link>
-            <div className="h-4 w-px bg-slate-200 mx-1" />
+            <Link to="/profile" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-600 hover:text-indigo-600 font-medium rounded-lg hover:bg-slate-100 transition-colors">
+              <User className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Profile</span>
+            </Link>
+            <div className="h-4 w-px bg-slate-200 mx-0.5" />
             <button
               onClick={() => { logout(); navigate('/signin'); }}
               className="text-xs text-slate-500 hover:text-rose-600 font-medium transition-colors cursor-pointer"

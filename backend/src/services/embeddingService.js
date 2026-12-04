@@ -65,8 +65,18 @@ class EmbeddingService {
       return new Array(64).fill(0);
     }
 
-    // Fallback if no API key is provided
-    if (!this.geminiApiKey && !this.openaiApiKey) {
+    const hasLiveKey = Boolean(
+      (this.provider === 'openai' && this.openaiApiKey) ||
+      (this.provider === 'gemini' && this.geminiApiKey)
+    );
+
+    if (!hasLiveKey && process.env.NODE_ENV === 'production') {
+      const requiredKey = this.provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+      throw new Error(`Production requires live vector embeddings, but missing credentials for '${this.provider}'. Set ${requiredKey} in environment variables.`);
+    }
+
+    // Fallback if no API key is provided in dev/test
+    if (!hasLiveKey) {
       return this.generateDeterministicEmbedding(cleanText);
     }
 
@@ -99,6 +109,9 @@ class EmbeddingService {
 
       return this.generateDeterministicEmbedding(cleanText);
     } catch (err) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(`Live embedding call failed: ${err.message}`);
+      }
       console.warn(`[EmbeddingService] External embedding call failed (${err.message}). Using deterministic fallback.`);
       return this.generateDeterministicEmbedding(cleanText);
     }

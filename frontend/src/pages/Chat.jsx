@@ -130,6 +130,7 @@ export const Chat = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ documentId: docId, message: msgText })
@@ -137,6 +138,21 @@ export const Chat = () => {
 
       if (!response.ok) {
         throw new Error('Chat service encountered an error.');
+      }
+
+      const contentType = response.headers?.get?.('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const jsonData = await response.json();
+        const replyText = jsonData.reply || jsonData.message || jsonData.aiMsg?.content || '';
+        const citations = jsonData.citations || jsonData.aiMsg?.citations || [];
+        setMessages((prev) =>
+          prev.map((m) =>
+            m._id === assistantMsgId
+              ? { ...m, content: replyText, citations, isStreaming: false }
+              : m
+          )
+        );
+        return;
       }
 
       if (!response.body) {

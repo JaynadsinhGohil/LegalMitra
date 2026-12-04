@@ -6,6 +6,7 @@ const authRoutes = require('./routes/authRoutes');
 const documentRoutes = require('./routes/documentRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const reminderRoutes = require('./routes/reminderRoutes');
+const contactRoutes = require('./routes/contactRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 const { generalLimiter } = require('./middleware/rateLimiter');
 
@@ -66,6 +67,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/reminders', reminderRoutes);
+app.use('/api/contact', contactRoutes);
 
 // Global Error Handler
 app.use(errorMiddleware);

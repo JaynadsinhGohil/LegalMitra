@@ -38,12 +38,18 @@ export const Upload = () => {
 
   const validateAndSetFile = (f) => {
     setError(null);
-    const validMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/pjpeg'];
-    const validExts = ['.pdf', '.jpg', '.jpeg', '.png'];
+    const validMimes = [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'image/jpeg',
+      'image/png',
+      'image/pjpeg'
+    ];
+    const validExts = ['.pdf', '.docx', '.jpg', '.jpeg', '.png'];
     const ext = f.name.substring(f.name.lastIndexOf('.')).toLowerCase();
 
     if (!validExts.includes(ext) || (f.type && !validMimes.includes(f.type))) {
-      setError('Unsupported file format. Please upload a PDF, JPG, or PNG document.');
+      setError('Unsupported file format. Please upload a PDF, DOCX, JPG, or PNG document.');
       return;
     }
     if (f.size > 10 * 1024 * 1024) {
@@ -80,9 +86,12 @@ export const Upload = () => {
     { value: 'loan_agreement', label: 'Loan / Mortgage Deed' },
     { value: 'employment_contract', label: 'Employment Agreement' },
     { value: 'insurance_policy', label: 'Insurance Policy Document' },
-    { value: 'government_notice', label: 'Government / Court Notice' },
+    { value: 'property_tax_notice', label: 'Property Tax Notice' },
+    { value: 'government_notice', label: 'Government Notice' },
+    { value: 'court_notice', label: 'Court Notice' },
     { value: 'land_agreement', label: 'Land / Property Deed' },
     { value: 'gst_notice', label: 'GST / Tax Notice' },
+    { value: 'business_contract', label: 'Business / Commercial Contract' },
     { value: 'other', label: 'Other Legal Contract' },
   ];
 
@@ -159,7 +168,7 @@ export const Upload = () => {
               type="file"
               onChange={(e) => e.target.files?.[0] && validateAndSetFile(e.target.files[0])}
               className="hidden"
-              accept=".pdf,.jpg,.jpeg,.png"
+              accept=".pdf,.docx,.jpg,.jpeg,.png"
             />
 
             {file ? (
@@ -193,7 +202,7 @@ export const Upload = () => {
                     {dragActive ? 'Drop your file now' : <>Click to browse or drag & drop</>}
                   </p>
                   <p className="text-slate-400 text-xs mt-1">
-                    Supports PDF, JPG, JPEG, or PNG (up to 10 MB)
+                    Supports PDF, DOCX, JPG, JPEG, or PNG (up to 10 MB)
                   </p>
                 </div>
               </div>

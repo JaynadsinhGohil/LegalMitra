@@ -99,6 +99,14 @@ const DocumentSchema = new mongoose.Schema({
   analysisResults: {
     type: mongoose.Schema.Types.Mixed,
     default: null
+  },
+  aiProvider: {
+    type: String,
+    default: null
+  },
+  isSimulated: {
+    type: Boolean,
+    default: false
   }
 }, {
   timestamps: true
@@ -116,6 +124,16 @@ DocumentSchema.pre('save', function () {
     this.analysisResults = this.analysis;
   } else if (this.analysisResults && !this.analysis) {
     this.analysis = this.analysisResults;
+  }
+
+  const activeMeta = this.analysis?._meta || this.analysisResults?._meta;
+  if (activeMeta) {
+    if (typeof activeMeta.isSimulated === 'boolean') {
+      this.isSimulated = activeMeta.isSimulated;
+    }
+    if (activeMeta.provider) {
+      this.aiProvider = activeMeta.provider;
+    }
   }
 });
 
