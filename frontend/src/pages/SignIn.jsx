@@ -56,7 +56,7 @@ export const SignIn = () => {
     setLoading(true);
     try {
       await login(email.trim(), password);
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid email or password.');
     } finally {

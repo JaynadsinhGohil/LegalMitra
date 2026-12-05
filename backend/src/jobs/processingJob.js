@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
 const Document = require('../models/Document');
+const DocumentChunk = require('../models/DocumentChunk');
 const extractionService = require('../services/extractionService');
 const analysisService = require('../services/analysisService');
 const { embeddingService } = require('../services/embeddingService');
@@ -63,6 +64,8 @@ async function executeProcessingJob(documentId) {
       throw new Error(`Document file not found on disk at ${documentDir}`);
     }
 
+    const previousText = doc.extractedText || '';
+
     // Run real text extraction and normalization
     const extractionResult = await extractionService.extractText(
       targetFilePath,
@@ -73,14 +76,21 @@ async function executeProcessingJob(documentId) {
     doc.pageCount = extractionResult.pageCount || 1;
     doc.extractionMethod = extractionResult.method || 'unknown';
 
-    // Embed and store document chunks in DocumentChunk collection
+    // Embed and store document chunks (reuse existing embeddings if text is unchanged)
     if (doc.extractedText && doc.extractedText.trim().length > 0) {
-      console.log(`[ProcessingJob] Document ${documentId}: chunking and generating embeddings...`);
-      await embeddingService.embedAndStoreDocumentChunks({
-        documentId: doc._id,
-        userId: doc.userId,
-        text: doc.extractedText
-      });
+      const existingChunks = previousText === doc.extractedText
+        ? await DocumentChunk.countDocuments({ documentId: doc._id, userId: doc.userId })
+        : 0;
+      if (existingChunks > 0) {
+        console.log(`[ProcessingJob] Document ${documentId}: reusing ${existingChunks} existing chunk embeddings.`);
+      } else {
+        console.log(`[ProcessingJob] Document ${documentId}: chunking and generating embeddings...`);
+        await embeddingService.embedAndStoreDocumentChunks({
+          documentId: doc._id,
+          userId: doc.userId,
+          text: doc.extractedText
+        });
+      }
     }
 
     // Step 2: Update status to 'analyzing'

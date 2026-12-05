@@ -125,13 +125,13 @@ const sendMessage = async (req, res, next) => {
     });
     await userMsg.save();
 
-    // 3. Vector Retrieval: Embed query & retrieve top-5 chunks
+    // 3. Vector Retrieval: Embed query & retrieve top-4 balanced chunks
     const queryEmbedding = await embeddingService.getEmbedding(userText);
     let topChunks = await embeddingService.findSimilarChunks({
       documentId,
       userId: req.user.id,
       queryEmbedding,
-      topK: 5
+      topK: 4
     });
 
     // If chunks are not yet stored in DB but extractedText is present, generate them on the fly
@@ -145,14 +145,14 @@ const sendMessage = async (req, res, next) => {
         documentId,
         userId: req.user.id,
         queryEmbedding,
-        topK: 5
+        topK: 4
       });
     }
 
-    // 4. Retrieve recent conversation history (last 6 messages)
+    // 4. Retrieve recent conversation history (last 4 messages)
     const recentHistory = await Message.find({ documentId })
       .sort({ timestamp: -1 })
-      .limit(6)
+      .limit(4)
       .lean();
     recentHistory.reverse();
 

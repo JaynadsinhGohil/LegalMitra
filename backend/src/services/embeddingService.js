@@ -8,7 +8,7 @@ class EmbeddingService {
     this.provider = (process.env.LLM_PROVIDER || 'gemini').toLowerCase();
     this.geminiApiKey = process.env.GEMINI_API_KEY || '';
     this.openaiApiKey = process.env.OPENAI_API_KEY || '';
-    this.geminiModel = 'text-embedding-004';
+    this.geminiModel = process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001';
     this.openaiModel = 'text-embedding-3-small';
 
     this.geminiClient = null;
@@ -94,8 +94,9 @@ class EmbeddingService {
           model: this.geminiModel,
           contents: cleanText
         });
-        if (response.embedding && response.embedding.values) {
-          return response.embedding.values;
+        const values = response.embeddings?.[0]?.values || response.embedding?.values;
+        if (values) {
+          return values;
         }
       }
 

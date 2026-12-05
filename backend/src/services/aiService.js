@@ -11,7 +11,14 @@ class AIService {
     this.provider = (process.env.LLM_PROVIDER || 'gemini').toLowerCase();
     this.geminiApiKey = process.env.GEMINI_API_KEY || '';
     this.openaiApiKey = process.env.OPENAI_API_KEY || '';
-    this.geminiModel = process.env.LLM_MODEL || 'gemini-1.5-flash';
+    this.geminiModel = process.env.LLM_MODEL || 'gemini-3.5-flash-lite';
+    this.geminiFallbackModels = [
+      'gemini-3.5-flash-lite',
+      'gemini-flash-lite-latest',
+      'gemini-3.1-flash-lite',
+      'gemini-flash-latest',
+      'gemini-3.5-flash'
+    ];
     this.openaiModel = process.env.LLM_MODEL || 'gpt-4o-mini';
 
     this.geminiClient = null;
@@ -131,12 +138,24 @@ class AIService {
     }, { timeoutMs, maxRetries });
   }
 
+  getGeminiModelChain() {
+    return Array.from(new Set([this.geminiModel, ...this.geminiFallbackModels].filter(Boolean)));
+  }
+
+  isRetryableModelError(err) {
+    const msg = (err?.message || '').toLowerCase();
+    return msg.includes('503') || msg.includes('unavailable') || msg.includes('high demand') ||
+      msg.includes('429') || msg.includes('resource_exhausted') || msg.includes('quota') ||
+      msg.includes('404') || msg.includes('not_found');
+  }
+
   /**
-   * Calls Gemini via @google/genai SDK
+   * Calls Gemini via @google/genai SDK with automatic fallback across available Flash models
    */
   async callGemini({ prompt, systemInstruction, jsonMode = false }) {
     const config = {
       temperature: 0.1,
+      maxOutputTokens: jsonMode ? 3072 : 900,
     };
 
     if (jsonMode) {
@@ -147,17 +166,32 @@ class AIService {
       config.systemInstruction = systemInstruction;
     }
 
-    const response = await this.geminiClient.models.generateContent({
-      model: this.geminiModel,
-      contents: prompt,
-      config
-    });
+    const models = this.getGeminiModelChain();
+    let lastError = null;
 
-    const text = response.text || '';
-    if (!text.trim()) {
-      throw new Error('Gemini returned an empty response.');
+    for (const modelName of models) {
+      try {
+        const response = await this.geminiClient.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config
+        });
+
+        const text = response.text || '';
+        if (!text.trim()) {
+          throw new Error(`Gemini (${modelName}) returned an empty response.`);
+        }
+        return text;
+      } catch (err) {
+        lastError = err;
+        if (!this.isRetryableModelError(err)) {
+          throw err;
+        }
+        console.warn(`[AIService] Model ${modelName} unavailable (${err.message.slice(0, 120)}). Trying next fallback model...`);
+      }
     }
-    return text;
+
+    throw lastError || new Error('All Gemini fallback models failed.');
   }
 
   /**
@@ -277,22 +311,39 @@ class AIService {
       }
 
       if (this.geminiClient) {
-        const config = { temperature: 0.2 };
+        const config = {
+          temperature: 0.2,
+          maxOutputTokens: 900,
+        };
         if (systemInstruction) config.systemInstruction = systemInstruction;
 
-        const stream = await this.geminiClient.models.generateContentStream({
-          model: this.geminiModel,
-          contents: prompt,
-          config
-        });
+        const models = this.getGeminiModelChain();
+        let lastErr = null;
+        for (const modelName of models) {
+          try {
+            const stream = await this.geminiClient.models.generateContentStream({
+              model: modelName,
+              contents: prompt,
+              config
+            });
 
-        for await (const chunk of stream) {
-          const delta = chunk.text || '';
-          if (delta) {
-            fullText += delta;
-            if (onDelta) onDelta(delta);
+            for await (const chunk of stream) {
+              const delta = chunk.text || '';
+              if (delta) {
+                fullText += delta;
+                if (onDelta) onDelta(delta);
+              }
+            }
+            if (fullText.trim()) return fullText;
+          } catch (streamErr) {
+            lastErr = streamErr;
+            if (fullText.trim() || !this.isRetryableModelError(streamErr)) {
+              throw streamErr;
+            }
+            console.warn(`[AIService] Stream model ${modelName} unavailable, trying next fallback...`);
           }
         }
+        if (lastErr) throw lastErr;
         return fullText;
       }
     } catch (err) {

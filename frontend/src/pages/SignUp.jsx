@@ -68,7 +68,7 @@ export const SignUp = () => {
     setLoading(true);
     try {
       await register(username.trim(), email.trim(), password);
-      navigate('/signin', { state: { message: 'Account created successfully! Please sign in with your credentials.' } });
+      navigate('/dashboard', { replace: true, state: { message: 'Account created! Welcome to your LegalMitra Vault.' } });
     } catch (err) {
       setError(err.message || 'Registration failed. Username or email may already be registered.');
     } finally {

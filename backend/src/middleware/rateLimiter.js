@@ -11,28 +11,31 @@ const rateLimitHandler = (message) => (req, res) => {
   });
 };
 
-// General rate limiter for standard API routes (100 requests per 15 minutes)
+const isDevOrTest = process.env.NODE_ENV !== 'production';
+
+// General rate limiter for standard API routes (1000 requests per 15 minutes in production; bypassed for local dev & status polling)
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => isDevOrTest || req.path.endsWith('/status'),
   handler: rateLimitHandler('Too many requests from this IP, please try again after 15 minutes.')
 });
 
-// Stricter limiter for authentication endpoints to prevent brute-force (10 attempts per 15 minutes)
+// Stricter limiter for authentication endpoints to prevent brute-force
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 15,
+  max: isDevOrTest ? 100 : 20,
   standardHeaders: true,
   legacyHeaders: false,
   handler: rateLimitHandler('Too many authentication attempts. Please try again after 15 minutes.')
 });
 
-// Stricter limiter for file upload intake (15 file uploads per 15 minutes)
+// Stricter limiter for file upload intake
 const uploadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 15,
+  max: isDevOrTest ? 100 : 20,
   standardHeaders: true,
   legacyHeaders: false,
   handler: rateLimitHandler('Upload rate limit reached. Please wait a few minutes before uploading more documents.')

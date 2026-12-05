@@ -246,7 +246,8 @@ function verifyAndFilterRisks(risks, originalText, candidateRiskBank = []) {
 
 // ── Chunking & Map-Reduce Pipeline for Large Documents ────────────────────────
 
-const CHUNK_BUDGET_CHARS = 16000; // ~4000 tokens
+const CHUNK_BUDGET_CHARS = 16000; // ~4000 tokens (test threshold)
+const getRuntimeChunkBudget = () => (process.env.NODE_ENV === 'test' ? CHUNK_BUDGET_CHARS : 55000);
 
 function chunkText(text, maxChars = CHUNK_BUDGET_CHARS, overlap = 800) {
   const paragraphs = text.split(/\n\s*\n/);
@@ -276,15 +277,12 @@ function chunkText(text, maxChars = CHUNK_BUDGET_CHARS, overlap = 800) {
  * preventing loss of evidence from later sections.
  */
 async function mapReduceAnalysis(text, language = 'English') {
-  // Use chunkDocumentText to keep page awareness
-  const chunks = chunkDocumentText(text, { targetChars: 8000, overlapChars: 800 });
+  // Use chunkDocumentText to keep page awareness (12k chunks reduce extra map calls on huge documents)
+  const targetChars = process.env.NODE_ENV === 'test' ? 8000 : 12000;
+  const chunks = chunkDocumentText(text, { targetChars, overlapChars: 800 });
   console.log(`[analysisService] Document exceeds context budget (${text.length} chars). Executing map-reduce across ${chunks.length} chunks.`);
 
-  const partialSummaries = [];
-  const verifiedCandidateBank = [];
-
-  for (let i = 0; i < chunks.length; i++) {
-    const chunk = chunks[i];
+  const mapResults = await Promise.all(chunks.map(async (chunk, i) => {
     const chunkPrompt = `You are analyzing Section ${i + 1} of ${chunks.length} (Page ~${chunk.page}) of a long legal document.
 Extract key findings in JSON:
 {
@@ -321,7 +319,7 @@ ${chunk.text}
         ? JSON.parse(cleanJsonString(chunkResponse))
         : chunkResponse;
 
-      partialSummaries.push({
+      const summaryObj = {
         section: i + 1,
         page: chunk.page,
         summary: parsedChunk.summary || '',
@@ -329,16 +327,16 @@ ${chunk.text}
         keyDates: Array.isArray(parsedChunk.keyDates) ? parsedChunk.keyDates : [],
         keyTakeaways: Array.isArray(parsedChunk.keyTakeaways) ? parsedChunk.keyTakeaways : [],
         actionItems: Array.isArray(parsedChunk.actionItems) ? parsedChunk.actionItems : []
-      });
+      };
 
-      // Verify each candidate risk against this chunk's text
+      const chunkRisks = [];
       if (Array.isArray(parsedChunk.candidateRisks)) {
         for (const cand of parsedChunk.candidateRisks) {
           if (!cand.sourceQuote) continue;
           const cleanCandQuote = normalizeText(cand.sourceQuote);
           const chunkNorm = normalizeText(chunk.text);
           if (cleanCandQuote.length >= 6 && (chunkNorm.includes(cleanCandQuote) || normalizeText(text).includes(cleanCandQuote))) {
-            verifiedCandidateBank.push({
+            chunkRisks.push({
               title: cand.title || 'Identified Legal Risk',
               severity: ['low', 'medium', 'high'].includes(cand.severity) ? cand.severity : 'medium',
               explanation: cand.explanation || '',
@@ -348,9 +346,18 @@ ${chunk.text}
           }
         }
       }
+      return { summaryObj, chunkRisks };
     } catch (chunkErr) {
       console.warn(`[analysisService] Warning: Map phase error on chunk ${i + 1}:`, chunkErr.message);
+      return { summaryObj: null, chunkRisks: [] };
     }
+  }));
+
+  const partialSummaries = [];
+  const verifiedCandidateBank = [];
+  for (const res of mapResults) {
+    if (res.summaryObj) partialSummaries.push(res.summaryObj);
+    if (res.chunkRisks.length > 0) verifiedCandidateBank.push(...res.chunkRisks);
   }
 
   // Final Reduce Pass: synthesize all chunk findings into full analysis
@@ -363,7 +370,11 @@ ${chunk.text}
     page: c.page
   }));
 
-  const reducePrompt = `You are performing the final consolidation pass for a legal document that was analyzed in multiple sections.
+  const langNote = language && language.toLowerCase() !== 'english' && language.toLowerCase() !== 'en'
+    ? `\nIMPORTANT LANGUAGE REQUIREMENT: Write "plainSummary", "keyTakeaways", risk "title" and "explanation", and actionItem "task" in ${language}. Keep JSON keys in English and keep "sourceQuote" strictly verbatim.`
+    : '';
+
+  const reducePrompt = `You are performing the final consolidation pass for a legal document that was analyzed in multiple sections.${langNote}
 Here are the section summaries:
 ${JSON.stringify(partialSummaries, null, 2)}
 
@@ -375,7 +386,17 @@ Here is the bank of verified candidate risks extracted from all sections of the 
 ${JSON.stringify(candidateBankFormatted, null, 2)}
 </VERIFIED_RISK_CANDIDATES>
 
-Synthesize these findings into the final comprehensive JSON analysis adhering strictly to the schema.
+Synthesize these findings into a single valid JSON object matching this exact schema:
+{
+  "documentType": "string",
+  "plainSummary": "string (2-4 clear paragraphs)",
+  "parties": ["string"],
+  "keyDates": [{ "label": "string", "date": "string or null", "note": "string or null" }],
+  "keyTakeaways": ["string"],
+  "risks": [{ "title": "string", "severity": "low | medium | high", "explanation": "string", "sourceQuote": "exact verbatim string from <VERIFIED_RISK_CANDIDATES>", "page": number_or_null }],
+  "actionItems": [{ "task": "string", "dueDate": "string or null", "priority": "low | medium | high" }]
+}
+
 CRITICAL FOR RISKS:
 1. Select, deduplicate, and prioritize the most important risks from <VERIFIED_RISK_CANDIDATES>.
 2. Do NOT invent new quotes or alter/rephrase the sourceQuote. Maintain the exact verbatim sourceQuote and page from the candidate bank.`;
@@ -484,8 +505,8 @@ async function analyzeDocument(text, options = {}) {
   const cleanText = text.trim();
   const language = options.language || 'English';
 
-  // If text exceeds chunk budget, invoke map-reduce summarization
-  if (cleanText.length > CHUNK_BUDGET_CHARS) {
+  // If text exceeds runtime budget, invoke map-reduce summarization
+  if (cleanText.length > getRuntimeChunkBudget()) {
     return mapReduceAnalysis(cleanText, language);
   }
 

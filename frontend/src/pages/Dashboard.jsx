@@ -79,14 +79,14 @@ export const Dashboard = () => {
     fetchReminders();
   }, [fetchDocuments, fetchReminders]);
 
-  // Real-time polling: fast (2s) while any document is processing, background (10s) otherwise, plus on tab focus
+  // Real-time polling: fast (2s) while any document is processing, background (30s) otherwise, plus on tab focus
   const hasActiveProcessing = documents.some((d) =>
     ['uploaded', 'extracting', 'analyzing', 'processing'].includes(d.status)
   );
 
   useEffect(() => {
     if (!token) return;
-    const intervalMs = hasActiveProcessing ? 2000 : 10000;
+    const intervalMs = hasActiveProcessing ? 2000 : 30000;
     const timer = setInterval(() => {
       fetchDocuments({ silent: true });
       fetchReminders({ silent: true });
@@ -208,7 +208,7 @@ export const Dashboard = () => {
       {/* ── App Header ── */}
       <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/70 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/dashboard" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-xs">
               <Folder className="w-4 h-4" />
             </div>

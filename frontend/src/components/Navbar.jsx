@@ -9,7 +9,6 @@ import {
   LogOut, 
   Menu, 
   X, 
-  ChevronDown, 
   Sparkles,
   Info,
   Mail,
@@ -17,15 +16,15 @@ import {
 } from 'lucide-react';
 
 export const Navbar = () => {
-  const { user, logout } = useContext(AuthContext);
+  const { user, loading, logout } = useContext(AuthContext);
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleLogout = () => {
+    setIsOpen(false);
     logout();
     navigate('/');
-    setIsOpen(false);
   };
 
   const isActive = (path) => location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
@@ -44,14 +43,6 @@ export const Navbar = () => {
       <span>{label}</span>
     </Link>
   );
-
-  const displayName = user?.name || user?.username || 'User';
-  const initials = displayName
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 
   return (
     <header className="bg-white/85 backdrop-blur-md border-b border-slate-200/70 sticky top-0 left-0 w-full z-50 transition-all">
@@ -82,8 +73,10 @@ export const Navbar = () => {
         </nav>
 
         {/* ── Desktop Auth ── */}
-        <div className="hidden md:flex items-center gap-3">
-          {user ? (
+        <div className="hidden md:flex items-center gap-2.5">
+          {loading ? (
+            <div className="h-8 w-28 rounded-xl bg-slate-100 animate-pulse" />
+          ) : user ? (
             <>
               <Link
                 to="/upload"
@@ -92,41 +85,14 @@ export const Navbar = () => {
                 <UploadCloud className="w-4 h-4" />
                 Upload Document
               </Link>
-
-              {/* User Avatar Dropdown */}
-              <div className="relative group">
-                <Link to="/profile" className="flex items-center gap-2 py-1 px-1.5 rounded-xl hover:bg-slate-100 transition-colors">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-bold text-xs shadow-2xs">
-                    {initials}
-                  </div>
-                  <div className="hidden lg:block text-left">
-                    <p className="text-xs font-semibold text-slate-800 leading-tight">{displayName}</p>
-                    <p className="text-[10px] text-slate-400 truncate max-w-[110px]">{user.email}</p>
-                  </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-transform group-hover:rotate-180" />
-                </Link>
-
-                {/* Dropdown Menu */}
-                <div className="absolute right-0 top-11 w-52 bg-white border border-slate-200/80 rounded-2xl shadow-lg p-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
-                  <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                    <p className="text-xs font-semibold text-slate-900">{displayName}</p>
-                    <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
-                  </div>
-                  <Link to="/profile" className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors">
-                    <User className="w-3.5 h-3.5 text-slate-400" />
-                    Account Settings
-                  </Link>
-                  <Link to="/dashboard" className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors">
-                    <FolderOpen className="w-3.5 h-3.5 text-slate-400" />
-                    My Document Vault
-                  </Link>
-                  <div className="border-t border-slate-100 my-1" />
-                  <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg w-full text-left transition-colors cursor-pointer">
-                    <LogOut className="w-3.5 h-3.5 text-rose-500" />
-                    Sign Out
-                  </button>
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
             </>
           ) : (
             <div className="flex items-center gap-2">
